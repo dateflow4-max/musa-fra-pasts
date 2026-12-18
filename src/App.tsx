@@ -146,10 +146,12 @@ interface AutoPlayVideoProps {
   src: string;
   poster?: string;
   className?: string;
+  priority?: boolean;
 }
 
-function AutoPlayVideo({ src, poster, className = '' }: AutoPlayVideoProps) {
+function AutoPlayVideo({ src, poster, className = '', priority = false }: AutoPlayVideoProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const [shouldLoad, setShouldLoad] = useState(priority);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -161,6 +163,41 @@ function AutoPlayVideo({ src, poster, className = '' }: AutoPlayVideoProps) {
     video.setAttribute('muted', '');
     video.setAttribute('playsinline', '');
     video.setAttribute('webkit-playsinline', '');
+
+    if (priority) {
+      setShouldLoad(true);
+      return;
+    }
+
+    if (typeof IntersectionObserver === 'undefined') {
+      setShouldLoad(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        if (entry.isIntersecting) {
+          setShouldLoad(true);
+          video.muted = true;
+          const p = video.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } else {
+          video.pause();
+        }
+      },
+      { rootMargin: '220px 0px' }
+    );
+
+    observer.observe(video);
+    return () => observer.disconnect();
+  }, [priority]);
+
+  useEffect(() => {
+    if (!shouldLoad) return;
+    const video = videoRef.current;
+    if (!video) return;
 
     const tryPlay = () => {
       video.muted = true;
@@ -191,17 +228,17 @@ function AutoPlayVideo({ src, poster, className = '' }: AutoPlayVideoProps) {
       window.removeEventListener('touchstart', tryPlay);
       window.removeEventListener('pointerdown', tryPlay);
     };
-  }, [src]);
+  }, [src, shouldLoad]);
 
   return (
     <video
       ref={videoRef}
-      src={src}
-      autoPlay
+      src={shouldLoad ? src : undefined}
+      autoPlay={shouldLoad}
       loop
       muted
       playsInline
-      preload="auto"
+      preload={priority ? 'auto' : 'none'}
       poster={poster}
       className={className}
     />
@@ -2403,6 +2440,7 @@ export default function App() {
           <AutoPlayVideo
             src={VIDEOS.heroLoop}
             poster={IMAGES.heroInspection}
+            priority
             className="absolute inset-0 w-full h-full object-cover object-[center_22%] opacity-75 sm:opacity-70"
           />
           <div className="absolute inset-0 bg-gradient-to-b from-stone-950/75 via-stone-950/40 to-stone-950/80" />
