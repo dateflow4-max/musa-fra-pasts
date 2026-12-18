@@ -4,7 +4,16 @@
  */
 
 import React, { useState, useEffect, useRef } from 'react';
-import { motion, AnimatePresence, useScroll, useTransform } from 'framer-motion';
+import {
+  motion,
+  AnimatePresence,
+  useScroll,
+  useTransform,
+  useAnimationControls,
+  useMotionValue,
+  useSpring,
+  useReducedMotion,
+} from 'framer-motion';
 import {
   APIProvider,
   Map as GoogleMap,
@@ -43,6 +52,9 @@ import {
   LocateFixed,
   Ruler,
   MessageCircle,
+  AlertCircle,
+  SlidersHorizontal,
+  Calculator,
 } from 'lucide-react';
 
 // --- Business & Google Maps Configuration ---
@@ -98,16 +110,95 @@ function MwesigeLogo({ className = 'w-7 h-7 sm:w-8 sm:h-8' }: { className?: stri
 
 const IMAGES = {
   heroInspection: '/src/assets/images/hero_africa_technician_1797384107743.jpg',
-  residentialControl: '/src/assets/images/service_residential_control_1797378650973.jpg',
+  residentialControl: '/src/assets/images/pest_residential_spray_1797627654704.jpg',
   commercialFumigation: '/src/assets/images/commercial_africa_fumigation_1797384107771.jpg',
   termiteElimination: '/src/assets/images/termite_africa_inspection_1797384108103.jpg',
-  bedbugThermal: '/src/assets/images/service_bedbug_thermal_1797378652097.jpg',
-  rodentMosquito: '/src/assets/images/service_rodent_mosquito_1797378652594.jpg',
+  bedbugThermal: '/src/assets/images/pest_bedbug_treatment_1797627655016.jpg',
+  rodentMosquito: '/src/assets/images/pest_mosquito_fogging_1797627656495.jpg',
+  rodentStation: '/src/assets/images/pest_rodent_station_1797627655816.jpg',
+  terraceScrub: '/assets/aistudio/raymondthiari77_ssspin.io_1796775308_28b99016.jpg',
   reviewerOne: '/src/assets/images/reviewer_portrait_one_1797384108400.jpg',
   reviewerTwo: '/src/assets/images/reviewer_portrait_two_1797384108110.jpg',
   reviewerThree: '/src/assets/images/reviewer_portrait_three_1797384108718.jpg',
+  reviewerFour: '/src/assets/images/reviewer_portrait_four_1797626065186.jpg',
+  pestKitchenBefore: '/src/assets/images/pest_kitchen_before_1797627469840.jpg',
+  pestKitchenAfter: '/src/assets/images/pest_kitchen_after_1797627470646.jpg',
   cockroachChase: '/assets/aistudio/3_347aab48.PNG',
 };
+
+const VIDEOS = {
+  heroLoop: '/assets/aistudio/hero_mwesige_trimmed.mp4',
+  pestTipsAnimation: '/assets/aistudio/marquee_pest_tips.mp4',
+  coldFoggingFumigation: '/assets/aistudio/marquee_cold_fog.mp4',
+  officeSpraying: '/assets/aistudio/marquee_office_spray.mp4',
+  thermalFoggingCrew: '/assets/aistudio/Nairobi_Fumigation_ssspin.io_1796775454_dbd9ea78.mp4',
+};
+
+interface AutoPlayVideoProps {
+  src: string;
+  poster?: string;
+  className?: string;
+}
+
+function AutoPlayVideo({ src, poster, className = '' }: AutoPlayVideoProps) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    video.muted = true;
+    video.defaultMuted = true;
+    video.playsInline = true;
+    video.setAttribute('muted', '');
+    video.setAttribute('playsinline', '');
+    video.setAttribute('webkit-playsinline', '');
+
+    const tryPlay = () => {
+      video.muted = true;
+      const playPromise = video.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(() => {});
+      }
+    };
+
+    tryPlay();
+
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') {
+        tryPlay();
+      }
+    };
+
+    video.addEventListener('loadeddata', tryPlay);
+    video.addEventListener('canplay', tryPlay);
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener('touchstart', tryPlay, { once: true, passive: true });
+    window.addEventListener('pointerdown', tryPlay, { once: true, passive: true });
+
+    return () => {
+      video.removeEventListener('loadeddata', tryPlay);
+      video.removeEventListener('canplay', tryPlay);
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener('touchstart', tryPlay);
+      window.removeEventListener('pointerdown', tryPlay);
+    };
+  }, [src]);
+
+  return (
+    <video
+      ref={videoRef}
+      src={src}
+      autoPlay
+      loop
+      muted
+      playsInline
+      preload="auto"
+      poster={poster}
+      className={className}
+    />
+  );
+}
 
 // --- Reusable Animation & UI Components ---
 
@@ -126,16 +217,17 @@ export function ScrollWordFade({
   style,
   as = 'p',
   delayOffset = 0,
-  stagger = 0.055,
+  stagger = 0.022,
 }: ScrollWordFadeProps) {
   const words = text.split(' ');
   const Container = motion[as] as typeof motion.p;
+  const safeStagger = Math.min(stagger, 0.028);
 
   return (
     <Container
       initial="hidden"
       whileInView="visible"
-      viewport={{ once: false, amount: 'some' }}
+      viewport={{ once: true, amount: 'some' }}
       style={style}
       className={className}
     >
@@ -143,24 +235,83 @@ export function ScrollWordFade({
         <motion.span
           key={`${word}-${index}`}
           variants={{
-            hidden: { opacity: 0, y: 20, filter: 'blur(6px)' },
+            hidden: { opacity: 0, y: 12 },
             visible: {
               opacity: 1,
               y: 0,
-              filter: 'blur(0px)',
               transition: {
-                duration: 0.65,
-                delay: delayOffset + Math.min(index, 22) * stagger,
-                ease: [0.16, 1, 0.3, 1],
+                duration: 0.26,
+                delay: Math.min(delayOffset, 0.06) + Math.min(index, 14) * safeStagger,
+                ease: [0.22, 1, 0.36, 1],
               },
             },
           }}
-          className="inline-block mr-[0.26em] last:mr-0 will-change-[opacity,transform,filter]"
+          className="inline-block mr-[0.26em] last:mr-0 will-change-[opacity,transform]"
         >
           {word}
         </motion.span>
       ))}
     </Container>
+  );
+}
+
+const HERO_RHYMING_LINES = [
+  { lead: 'Pest-free', rhyme: 'homes.', color: '#FBBF24' },
+  { lead: 'Bug-free', rhyme: 'zones.', color: '#34D399' },
+  { lead: 'No pests', rhyme: 'roam.', color: '#38BDF8' },
+  { lead: 'Peace at', rhyme: 'home.', color: '#FB7185' },
+];
+
+function HeroRhymingHeadline() {
+  const prefersReducedMotion = useReducedMotion();
+  const [index, setIndex] = useState(0);
+
+  useEffect(() => {
+    if (prefersReducedMotion) return;
+    const timer = window.setInterval(() => {
+      setIndex((prev) => (prev + 1) % HERO_RHYMING_LINES.length);
+    }, 2400);
+    return () => window.clearInterval(timer);
+  }, [prefersReducedMotion]);
+
+  const current = HERO_RHYMING_LINES[index];
+
+  return (
+    <h1
+      className="font-extrabold uppercase tracking-tight leading-[1.02] select-none flex flex-col items-center justify-center"
+      style={{
+        fontSize: 'clamp(2.35rem, 6.2vw, 5.4rem)',
+        textShadow: '0 8px 34px rgba(0, 0, 0, 0.45)',
+      }}
+      aria-label="Pest-free homes, bug-free zones, no pests roam, peace at home"
+    >
+      <span className="sr-only">Pest-free homes</span>
+      <span className="relative inline-flex items-baseline justify-center min-h-[1.12em] w-full overflow-hidden">
+        <AnimatePresence mode="wait">
+          <motion.span
+            key={index}
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -14 }}
+            transition={{ duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
+            className="inline-flex flex-wrap items-baseline justify-center gap-x-[0.26em] whitespace-nowrap will-change-[transform,opacity]"
+          >
+            <span className="text-white">{current.lead}</span>
+            <span className="relative inline-block" style={{ color: current.color }}>
+              {current.rhyme}
+              <motion.span
+                aria-hidden="true"
+                initial={{ scaleX: 0 }}
+                animate={{ scaleX: 1 }}
+                transition={{ duration: 0.24, delay: 0.06, ease: [0.22, 1, 0.36, 1] }}
+                className="absolute left-0 right-0 -bottom-1 sm:-bottom-1.5 h-[4px] sm:h-[6px] rounded-full origin-left"
+                style={{ backgroundColor: current.color }}
+              />
+            </span>
+          </motion.span>
+        </AnimatePresence>
+      </span>
+    </h1>
   );
 }
 
@@ -177,9 +328,9 @@ interface FadeInProps {
 export function FadeIn({
   children,
   delay = 0,
-  duration = 0.65,
+  duration = 0.28,
   x = 0,
-  y = 26,
+  y = 14,
   className = '',
   as = 'div',
 }: FadeInProps) {
@@ -187,13 +338,13 @@ export function FadeIn({
 
   return (
     <Component
-      initial={{ opacity: 0, x, y }}
+      initial={{ opacity: 0, x: x * 0.5, y: y * 0.5 }}
       whileInView={{ opacity: 1, x: 0, y: 0 }}
-      viewport={{ once: true, amount: 0.15 }}
+      viewport={{ once: true, amount: 'some' }}
       transition={{
-        duration,
-        delay,
-        ease: [0.16, 1, 0.3, 1],
+        duration: Math.min(duration, 0.3),
+        delay: Math.min(delay, 0.1),
+        ease: [0.22, 1, 0.36, 1],
       }}
       className={className}
     >
@@ -218,7 +369,7 @@ export function BookVisitButton({
         backgroundPosition: ['0% 50%', '200% 50%'],
       }}
       transition={{
-        duration: 3.2,
+        duration: 2.2,
         repeat: Infinity,
         ease: 'linear',
       }}
@@ -227,14 +378,8 @@ export function BookVisitButton({
           'linear-gradient(110deg, #F59E0B 0%, #FDE68A 32%, #F59E0B 55%, #D97706 78%, #F59E0B 100%)',
         backgroundSize: '200% 100%',
       }}
-      className={`relative overflow-hidden rounded-full text-[#141619] font-semibold uppercase tracking-widest px-7 py-3 sm:px-9 sm:py-3.5 text-xs sm:text-sm shadow-lg shadow-amber-500/30 transition-transform duration-200 hover:scale-[1.04] active:scale-[0.98] cursor-pointer whitespace-nowrap shrink-0 min-h-[44px] ${className}`}
+      className={`relative overflow-hidden rounded-full text-[#141619] font-semibold uppercase tracking-widest px-7 py-3 sm:px-9 sm:py-3.5 text-xs sm:text-sm shadow-lg shadow-amber-500/30 transition-transform duration-150 hover:scale-[1.03] active:scale-[0.98] cursor-pointer whitespace-nowrap shrink-0 min-h-[44px] ${className}`}
     >
-      <motion.span
-        aria-hidden="true"
-        animate={{ x: ['-120%', '220%'] }}
-        transition={{ duration: 2.6, repeat: Infinity, repeatDelay: 1.1, ease: 'easeInOut' }}
-        className="pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/45 to-transparent -skew-x-20"
-      />
       <span className="relative z-10">{label}</span>
     </motion.button>
   );
@@ -244,7 +389,7 @@ export function TreatmentButton({ onClick, className = '' }: { onClick?: () => v
   return (
     <button
       onClick={onClick}
-      className={`rounded-full border border-white/30 text-white font-medium uppercase tracking-widest px-6 py-2.5 sm:px-8 sm:py-3 text-xs sm:text-sm hover:bg-[#F59E0B] hover:border-[#F59E0B] hover:text-[#141619] transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0 min-h-[44px] ${className}`}
+      className={`rounded-full border border-stone-300 bg-white text-[#1C1917] font-medium uppercase tracking-widest px-6 py-2.5 sm:px-8 sm:py-3 text-xs sm:text-sm hover:bg-[#1C1917] hover:border-[#1C1917] hover:text-white transition-all duration-200 cursor-pointer whitespace-nowrap shrink-0 min-h-[44px] shadow-xs ${className}`}
     >
       Treatment Plan
     </button>
@@ -263,9 +408,9 @@ function ResilientImage({ src, alt, className = '', loading = 'lazy' }: Resilien
 
   if (failed) {
     return (
-      <div className="w-full h-full bg-gradient-to-br from-[#1D2025] to-[#141619] flex flex-col items-center justify-center p-6 text-center">
-        <ShieldCheck className="w-9 h-9 text-[#F59E0B] mb-2" />
-        <span className="text-xs font-medium text-gray-300">{alt}</span>
+      <div className="w-full h-full bg-gradient-to-br from-[#F5F2EC] to-[#EAE5DC] flex flex-col items-center justify-center p-6 text-center">
+        <ShieldCheck className="w-9 h-9 text-[#D97706] mb-2" />
+        <span className="text-xs font-medium text-stone-600">{alt}</span>
       </div>
     );
   }
@@ -356,58 +501,316 @@ const SIZE_CHIPS = [
   'Not sure yet — assess on site',
 ];
 
+function createOrderRef(): string {
+  return `MWS-${Math.floor(100000 + Math.random() * 900000)}`;
+}
+
+function getLocalDateISO(daysFromNow = 0): string {
+  const date = new Date();
+  date.setDate(date.getDate() + daysFromNow);
+  const yyyy = date.getFullYear();
+  const mm = String(date.getMonth() + 1).padStart(2, '0');
+  const dd = String(date.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function formatReadableDate(iso: string): string {
+  if (!iso) return 'As Soon As Possible';
+  const parts = iso.split('-').map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return iso;
+  const [y, m, d] = parts;
+  const dt = new Date(y, m - 1, d);
+  return dt.toLocaleDateString('en-UG', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+}
+
+function validatePhoneInput(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return 'Please enter your phone or WhatsApp number.';
+  }
+  const normalized = trimmed.replace(/[\s\-().]/g, '');
+  if (!/^\+?\d+$/.test(normalized)) {
+    return 'Use digits only (e.g. 0750 908312 or +256 750 908312).';
+  }
+  if (/^(\d)\1{6,}$/.test(normalized.replace('+', ''))) {
+    return 'Please enter a valid active phone number.';
+  }
+  if (normalized.startsWith('0')) {
+    if (!/^0[2347]\d{8}$/.test(normalized)) {
+      return 'Enter a valid 10-digit Uganda number (e.g. 0750 908312).';
+    }
+    return null;
+  }
+  if (normalized.startsWith('+256') || normalized.startsWith('256')) {
+    const subscriber = normalized.replace(/^\+?256/, '');
+    if (!/^[2347]\d{8}$/.test(subscriber)) {
+      return 'Enter a valid 9-digit Uganda number after +256 (e.g. +256 750 908312).';
+    }
+    return null;
+  }
+  const digitsOnly = normalized.replace(/^\+/, '');
+  if (digitsOnly.length < 9 || digitsOnly.length > 15) {
+    return 'Enter a valid WhatsApp number (9 to 15 digits).';
+  }
+  return null;
+}
+
+const KAMPALA_ANCHORS = [
+  { name: 'Kawaala, Kampala', lat: 0.3435, lng: 32.5515 },
+  { name: 'Kampala Central', lat: 0.3136, lng: 32.5811 },
+  { name: 'Kololo, Kampala', lat: 0.3326, lng: 32.5919 },
+  { name: 'Ntinda, Kampala', lat: 0.3519, lng: 32.6152 },
+  { name: 'Bukoto, Kampala', lat: 0.3471, lng: 32.5964 },
+  { name: 'Muyenga, Kampala', lat: 0.2895, lng: 32.6097 },
+  { name: 'Lugogo, Kampala', lat: 0.3266, lng: 32.6048 },
+  { name: 'Nakawa, Kampala', lat: 0.3324, lng: 32.6164 },
+  { name: 'Makindye, Kampala', lat: 0.2877, lng: 32.5836 },
+  { name: 'Rubaga, Kampala', lat: 0.3046, lng: 32.5535 },
+  { name: 'Kawempe, Kampala', lat: 0.3788, lng: 32.5646 },
+  { name: 'Wakiso / Entebbe Rd', lat: 0.2442, lng: 32.5488 },
+];
+
+function findNearestKampalaArea(lat: number, lng: number): string | null {
+  let closest: { name: string; distSq: number } | null = null;
+  for (const anchor of KAMPALA_ANCHORS) {
+    const dLat = lat - anchor.lat;
+    const dLng = lng - anchor.lng;
+    const distSq = dLat * dLat + dLng * dLng;
+    if (!closest || distSq < closest.distSq) {
+      closest = { name: anchor.name, distSq };
+    }
+  }
+  // Roughly within ~40km of Kampala
+  if (closest && closest.distSq < 0.16) {
+    return closest.name;
+  }
+  return null;
+}
+
+async function reverseGeocodeArea(lat: number, lng: number): Promise<string> {
+  // 1. Try Google Maps Geocoder if loaded
+  try {
+    if (typeof window !== 'undefined' && window.google?.maps?.Geocoder) {
+      const geocoder = new window.google.maps.Geocoder();
+      const response = await geocoder.geocode({ location: { lat, lng } });
+      const results = response?.results;
+      if (results && results.length > 0) {
+        const comps = results[0].address_components || [];
+        const neighborhood = comps.find(
+          (c) =>
+            c.types.includes('sublocality_level_1') ||
+            c.types.includes('sublocality') ||
+            c.types.includes('neighborhood')
+        )?.long_name;
+        const city = comps.find(
+          (c) => c.types.includes('locality') || c.types.includes('administrative_area_level_2')
+        )?.long_name;
+        const label = [neighborhood, city].filter(Boolean).join(', ');
+        if (label) return label;
+      }
+    }
+  } catch {
+    // Fall through to Nominatim
+  }
+
+  // 2. Fallback to OpenStreetMap Nominatim reverse lookup
+  try {
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=16`,
+      { headers: { Accept: 'application/json' } }
+    );
+    if (res.ok) {
+      const data = await res.json();
+      const addr = data?.address;
+      if (addr) {
+        const primary =
+          addr.suburb || addr.neighbourhood || addr.quarter || addr.village || addr.town || addr.road;
+        const secondary = addr.city || addr.county || addr.state_district || addr.state;
+        const combined = [primary, secondary].filter(Boolean).join(', ');
+        if (combined) return combined;
+      }
+    }
+  } catch {
+    // Fall through to nearest anchor
+  }
+
+  return findNearestKampalaArea(lat, lng) || 'Detected GPS Pin';
+}
+
 function mapInitialServiceSelection(initialPest: string): string[] {
   switch (initialPest) {
     case 'Commercial Fumigation':
+    case 'Commercial & Warehouse Sanitation':
       return ['Commercial & Warehouse Sanitation'];
     case 'Termites':
+    case 'Termite Elimination':
       return ['Termite Elimination'];
     case 'Bed Bugs':
+    case 'Bed Bug Eradication':
       return ['Bed Bug Eradication'];
     case 'Rodents & Mosquitoes':
+    case 'Rodent & Mosquito Defense':
       return ['Rodent & Mosquito Defense'];
+    case 'Residential & Deep Cleaning':
+    case 'Deep Cleaning':
+      return ['Residential & Deep Cleaning'];
     default:
       return ['Fumigation & Pest Control'];
   }
 }
 
+const SERVICE_BASE_RATES_UGX: Record<string, [number, number]> = {
+  'Fumigation & Pest Control': [120000, 200000],
+  'Residential & Deep Cleaning': [150000, 260000],
+  'Termite Elimination': [250000, 450000],
+  'Bed Bug Eradication': [140000, 260000],
+  'Rodent & Mosquito Defense': [130000, 230000],
+  'Commercial & Warehouse Sanitation': [300000, 550000],
+};
+
+const PROPERTY_MULTIPLIERS: Record<string, number> = {
+  'Residential Home': 1.0,
+  'Estate / Apartments': 1.25,
+  'Commercial / Warehouse': 1.45,
+  'Restaurant / Kitchen / Shop': 1.15,
+  'School / Hotel / Clinic': 1.35,
+  'Compound / Grounds': 1.1,
+};
+
+function inferSizeMultiplier(sizeText: string): number {
+  const s = sizeText.toLowerCase();
+  if (!s.trim()) return 1.0;
+  if (s.includes('warehouse') || s.includes('floor') || s.includes('building') || s.includes('estate')) return 1.55;
+  if (s.includes('5') || s.includes('6') || s.includes('villa') || s.includes('large') || s.includes('compound')) return 1.3;
+  if (s.includes('1') || s.includes('2') || s.includes('studio') || s.includes('single') || s.includes('small')) return 0.85;
+  return 1.0;
+}
+
+function roundTo10k(val: number): number {
+  return Math.max(80000, Math.round(val / 10000) * 10000);
+}
+
+function formatUGX(val: number): string {
+  return val.toLocaleString('en-UG');
+}
+
+function estimateInspectionUGX({
+  serviceIds,
+  propertyCategory,
+  cadence,
+  propertySize,
+}: {
+  serviceIds: string[];
+  propertyCategory: string;
+  cadence: string;
+  propertySize: string;
+}) {
+  const activeServices = serviceIds.length > 0 ? serviceIds : ['Fumigation & Pest Control'];
+  let minSum = 0;
+  let maxSum = 0;
+  for (const id of activeServices) {
+    const [sMin, sMax] = SERVICE_BASE_RATES_UGX[id] || [120000, 200000];
+    minSum += sMin;
+    maxSum += sMax;
+  }
+
+  // Multi-service bundle discount
+  const bundleFactor = activeServices.length >= 2 ? 0.9 : 1.0;
+  const propFactor = PROPERTY_MULTIPLIERS[propertyCategory] || 1.0;
+  const sizeFactor = inferSizeMultiplier(propertySize);
+  const cadenceFactor = cadence === 'Quarterly' ? 0.9 : 1.0;
+
+  const multiplier = bundleFactor * propFactor * sizeFactor * cadenceFactor;
+  const min = roundTo10k(minSum * multiplier);
+  const max = Math.max(min + 40000, roundTo10k(maxSum * multiplier));
+
+  const notes: string[] = [];
+  if (activeServices.length >= 2) notes.push('10% bundle saving');
+  if (cadence === 'Quarterly') notes.push('10% quarterly saving');
+  notes.push('Final quote confirmed on inspection');
+
+  return {
+    min,
+    max,
+    formatted: `UGX ${formatUGX(min)} – ${formatUGX(max)}`,
+    note: notes.join(' · '),
+  };
+}
+
 interface BookingModalProps {
   isOpen: boolean;
   initialPest?: string;
+  initialSize?: string;
   onClose: () => void;
 }
 
-function BookingModal({ isOpen, initialPest = 'Residential Pest Control', onClose }: BookingModalProps) {
+function BookingModal({
+  isOpen,
+  initialPest = 'Residential Pest Control',
+  initialSize = '',
+  onClose,
+}: BookingModalProps) {
   const [step, setStep] = useState(1);
   const [direction, setDirection] = useState(1);
   const [cadence, setCadence] = useState('Quarterly');
   const [selectedServices, setSelectedServices] = useState<string[]>(() =>
     mapInitialServiceSelection(initialPest)
   );
+  const [serviceError, setServiceError] = useState<string | null>(null);
   const [propertyCategory, setPropertyCategory] = useState('Residential Home');
   const [dateChoice, setDateChoice] = useState('As Soon As Possible');
-  const [exactDate, setExactDate] = useState('');
+  const [exactDate, setExactDate] = useState(() => getLocalDateISO(0));
+  const [dateError, setDateError] = useState<string | null>(null);
   const [district, setDistrict] = useState('Kawaala, Kampala');
+  const [detectedOption, setDetectedOption] = useState<string | null>(null);
   const [gpsCoords, setGpsCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [detectingLocation, setDetectingLocation] = useState(false);
-  const [locationMessage, setLocationMessage] = useState<string | null>(null);
+  const [locationFeedback, setLocationFeedback] = useState<{
+    type: 'success' | 'error';
+    text: string;
+  } | null>(null);
   const [phone, setPhone] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [propertySize, setPropertySize] = useState('');
-  const [phoneError, setPhoneError] = useState(false);
+  const [phoneError, setPhoneError] = useState<string | null>(null);
   const [orderSubmitted, setOrderSubmitted] = useState(false);
-  const [orderRef, setOrderRef] = useState('MWS-482910');
+  const [orderRef, setOrderRef] = useState(() => createOrderRef());
+
+  const phoneShake = useAnimationControls();
+  const servicesShake = useAnimationControls();
+  const dateShake = useAnimationControls();
+  const locationShake = useAnimationControls();
+
+  const triggerShake = (controls: ReturnType<typeof useAnimationControls>) => {
+    void controls.start({
+      x: [0, -12, 12, -9, 9, -5, 5, -2, 2, 0],
+      rotate: [0, -0.6, 0.6, -0.4, 0.4, 0],
+      transition: { duration: 0.28, ease: 'easeInOut' },
+    });
+  };
 
   useEffect(() => {
     if (isOpen) {
       setSelectedServices(mapInitialServiceSelection(initialPest));
+      if (initialSize) setPropertySize(initialSize);
+      setOrderRef(createOrderRef());
     }
-  }, [initialPest, isOpen]);
+  }, [initialPest, initialSize, isOpen]);
 
   if (!isOpen) return null;
 
-  const todayISO = new Date().toISOString().split('T')[0];
-  const displayDate = exactDate || dateChoice;
+  const todayISO = getLocalDateISO(0);
+  const tomorrowISO = getLocalDateISO(1);
+  const in3DaysISO = getLocalDateISO(3);
+
+  const displayDate = exactDate
+    ? `${dateChoice !== 'Custom Date' ? `${dateChoice} · ` : ''}${formatReadableDate(exactDate)}`
+    : dateChoice;
 
   const goToStep = (nextStep: number) => {
     setDirection(nextStep > step ? 1 : -1);
@@ -419,122 +822,215 @@ function BookingModal({ isOpen, initialPest = 'Residential Pest Control', onClos
     setDirection(1);
     setCadence('Quarterly');
     setSelectedServices(mapInitialServiceSelection(initialPest));
+    setServiceError(null);
     setPropertyCategory('Residential Home');
     setDateChoice('As Soon As Possible');
-    setExactDate('');
+    setExactDate(getLocalDateISO(0));
+    setDateError(null);
     setDistrict('Kawaala, Kampala');
+    setDetectedOption(null);
     setGpsCoords(null);
     setDetectingLocation(false);
-    setLocationMessage(null);
+    setLocationFeedback(null);
     setPhone('');
     setCustomerName('');
     setPropertySize('');
-    setPhoneError(false);
+    setPhoneError(null);
     setOrderSubmitted(false);
+    setOrderRef(createOrderRef());
   };
 
   const handleClose = () => {
     onClose();
-    setTimeout(resetAll, 220);
+    setTimeout(resetAll, 240);
   };
 
   const toggleService = (serviceId: string) => {
+    setServiceError(null);
     setSelectedServices((prev) =>
       prev.includes(serviceId) ? prev.filter((item) => item !== serviceId) : [...prev, serviceId]
     );
   };
 
-  const handleDetectLocation = () => {
-    if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      setLocationMessage('GPS not supported in this browser. Please select your area.');
-      return;
-    }
-    setDetectingLocation(true);
-    setLocationMessage(null);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const lat = Number(pos.coords.latitude.toFixed(5));
-        const lng = Number(pos.coords.longitude.toFixed(5));
-        setGpsCoords({ lat, lng });
-        setDistrict(`Live GPS (${lat}, ${lng})`);
-        setDetectingLocation(false);
-        setLocationMessage('Live GPS coordinates pinned for dispatch.');
-      },
-      () => {
-        setDetectingLocation(false);
-        setLocationMessage('Location access blocked. Select your Kampala area below.');
-      },
-      { enableHighAccuracy: true, timeout: 9000 }
-    );
+  const handleSelectDatePreset = (preset: string, daysOffset: number) => {
+    setDateChoice(preset);
+    setExactDate(getLocalDateISO(daysOffset));
+    setDateError(null);
   };
 
-  const handlePhoneContinue = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!phone.trim()) {
-      setPhoneError(true);
+  const handleExactDateChange = (val: string) => {
+    setExactDate(val);
+    setDateError(null);
+    if (val === todayISO) {
+      setDateChoice('As Soon As Possible');
+    } else if (val === tomorrowISO) {
+      setDateChoice('Tomorrow');
+    } else if (val === in3DaysISO) {
+      setDateChoice('In 3 Days');
+    } else {
+      setDateChoice('Custom Date');
+    }
+  };
+
+  const handleStep2Continue = () => {
+    if (selectedServices.length === 0) {
+      setServiceError('Please select at least one service to continue.');
+      triggerShake(servicesShake);
       return;
     }
-    setPhoneError(false);
+    setServiceError(null);
+    goToStep(3);
+  };
+
+  const handleStep4Continue = () => {
+    if (!exactDate) {
+      setDateError('Please choose an inspection date or tap a quick option above.');
+      triggerShake(dateShake);
+      return;
+    }
+    setDateError(null);
+    goToStep(5);
+  };
+
+  const handleDetectLocation = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setLocationFeedback({
+        type: 'error',
+        text: 'GPS is unavailable in this browser. Choose your area below.',
+      });
+      triggerShake(locationShake);
+      return;
+    }
+
+    setDetectingLocation(true);
+    setLocationFeedback(null);
+
+    const onGeoSuccess = async (pos: GeolocationPosition) => {
+      const lat = Number(pos.coords.latitude.toFixed(5));
+      const lng = Number(pos.coords.longitude.toFixed(5));
+      setGpsCoords({ lat, lng });
+
+      const areaName = await reverseGeocodeArea(lat, lng);
+      const formattedLabel = `${areaName} (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+      setDetectedOption(formattedLabel);
+      setDistrict(formattedLabel);
+      setDetectingLocation(false);
+      setLocationFeedback({
+        type: 'success',
+        text: `Detected: ${areaName}`,
+      });
+    };
+
+    const onGeoFailure = (err: GeolocationPositionError) => {
+      if (err.code === err.TIMEOUT) {
+        // Retry once with cached position allowed
+        navigator.geolocation.getCurrentPosition(
+          onGeoSuccess,
+          () => {
+            setDetectingLocation(false);
+            setLocationFeedback({
+              type: 'error',
+              text: 'Location timed out. Please pick your Kampala area below.',
+            });
+            triggerShake(locationShake);
+          },
+          { enableHighAccuracy: false, timeout: 6000, maximumAge: 300000 }
+        );
+        return;
+      }
+      setDetectingLocation(false);
+      setLocationFeedback({
+        type: 'error',
+        text:
+          err.code === err.PERMISSION_DENIED
+            ? 'Location permission blocked. Please pick your Kampala area below.'
+            : 'Unable to detect GPS location. Select your area below.',
+      });
+      triggerShake(locationShake);
+    };
+
+    navigator.geolocation.getCurrentPosition(onGeoSuccess, onGeoFailure, {
+      enableHighAccuracy: false,
+      timeout: 7000,
+      maximumAge: 60000,
+    });
+  };
+
+  const handlePhoneContinue = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const errMsg = validatePhoneInput(phone);
+    if (errMsg) {
+      setPhoneError(errMsg);
+      triggerShake(phoneShake);
+      return;
+    }
+    setPhoneError(null);
     goToStep(6);
   };
 
   const handleConfirmOrder = () => {
-    const code = `MWS-${Math.floor(100000 + Math.random() * 900000)}`;
-    setOrderRef(code);
     setOrderSubmitted(true);
   };
 
+  const estimate = estimateInspectionUGX({
+    serviceIds: selectedServices,
+    propertyCategory,
+    cadence,
+    propertySize,
+  });
+
   const gpsLink = gpsCoords ? `https://maps.google.com/?q=${gpsCoords.lat},${gpsCoords.lng}` : '';
   const whatsappMessageLines = [
-    `Hello ${BUSINESS_INFO.name},`,
-    `New Site Inspection Order (${orderRef}):`,
+    `*New Inspection Request — ${orderRef}*`,
+    `${BUSINESS_INFO.name}`,
+    ``,
     `• Service(s): ${selectedServices.join(', ')}`,
-    `• Property Category: ${propertyCategory}`,
-    `• Inspection Plan: ${cadence}`,
-    `• Preferred Date: ${displayDate}`,
-    `• Location / Area: ${district}${gpsLink ? ` (${gpsLink})` : ''}`,
-    `• Phone / WhatsApp: ${phone.trim()}`,
-    customerName.trim() ? `• Name / Business: ${customerName.trim()}` : null,
-    propertySize.trim() ? `• Property Size / Notes: ${propertySize.trim()}` : null,
-  ].filter(Boolean);
+    `• Property: ${propertyCategory}${propertySize.trim() ? ` (${propertySize.trim()})` : ''}`,
+    `• Plan: ${cadence}`,
+    `• Est. Quote: ${estimate.formatted}`,
+    `• Date: ${displayDate}`,
+    `• Area: ${district}${gpsLink ? `\n• Map Pin: ${gpsLink}` : ''}`,
+    `• Phone: ${phone.trim()}`,
+    customerName.trim() ? `• Name: ${customerName.trim()}` : null,
+  ].filter((line) => line !== null);
 
   const whatsappOrderUrl = `https://wa.me/256750908312?text=${encodeURIComponent(
     whatsappMessageLines.join('\n')
   )}`;
 
   const slideVariants = {
-    enter: (dir: number) => ({ opacity: 0, x: dir > 0 ? 28 : -28 }),
+    enter: (dir: number) => ({ opacity: 0, x: dir > 0 ? 24 : -24 }),
     center: { opacity: 1, x: 0 },
-    exit: (dir: number) => ({ opacity: 0, x: dir > 0 ? -28 : 28 }),
+    exit: (dir: number) => ({ opacity: 0, x: dir > 0 ? -24 : 24 }),
   };
 
   return (
     <div
       onClick={handleClose}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-md overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-stone-950/50 backdrop-blur-md"
     >
       <motion.div
-        initial={{ opacity: 0, scale: 0.94, y: 18 }}
+        initial={{ opacity: 0, scale: 0.96, y: 14 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.94, y: 18 }}
-        transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+        exit={{ opacity: 0, scale: 0.96, y: 14 }}
+        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-xl bg-white text-[#141619] rounded-[28px] shadow-2xl border border-gray-200 overflow-hidden my-auto max-h-[92vh] flex flex-col"
+        className="relative w-full max-w-lg bg-[#FCFBF9] text-stone-900 rounded-[28px] sm:rounded-[32px] shadow-[0_24px_70px_-15px_rgba(20,22,25,0.24)] border border-stone-200/80 overflow-hidden max-h-[92dvh] flex flex-col"
       >
         {/* Top Progress Header */}
         {!orderSubmitted ? (
-          <div className="px-6 sm:px-7 pt-6 pb-4 border-b border-gray-100 shrink-0">
-            <div className="flex items-center justify-between gap-3 mb-3.5">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#D97706]">
-                <ShieldCheck size={16} />
+          <div className="px-6 sm:px-7 pt-5 pb-4 border-b border-stone-100 shrink-0 bg-[#FCFBF9]">
+            <div className="flex items-center justify-between gap-3 mb-3">
+              <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-amber-700 bg-amber-50 border border-amber-200/70 px-3 py-1 rounded-full">
+                <ShieldCheck size={14} className="text-amber-600" />
                 <span>Step {step} of 6</span>
               </div>
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center gap-2">
                 {step > 1 && (
                   <button
                     type="button"
                     onClick={() => goToStep(step - 1)}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-600 hover:text-[#141619] px-2.5 py-1.5 rounded-full hover:bg-gray-100 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-xs font-medium text-stone-600 hover:text-stone-900 px-3 py-1.5 rounded-full hover:bg-stone-100 transition-colors cursor-pointer"
                   >
                     <ArrowLeft size={14} />
                     <span>Back</span>
@@ -544,106 +1040,111 @@ function BookingModal({ isOpen, initialPest = 'Residential Pest Control', onClos
                   type="button"
                   onClick={handleClose}
                   aria-label="Close booking flow"
-                  className="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-[#141619] transition-colors cursor-pointer"
+                  className="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200/80 flex items-center justify-center text-stone-600 hover:text-stone-900 transition-colors cursor-pointer"
                 >
-                  <X size={17} />
+                  <X size={16} />
                 </button>
               </div>
             </div>
 
-            <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
+            <div className="w-full h-1.5 bg-stone-100 rounded-full overflow-hidden">
               <motion.div
-                className="h-full bg-gradient-to-r from-[#141619] via-[#D97706] to-[#F59E0B] rounded-full"
+                className="h-full bg-gradient-to-r from-amber-400 to-amber-500 rounded-full"
                 initial={false}
                 animate={{ width: `${(step / 6) * 100}%` }}
-                transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
               />
             </div>
           </div>
         ) : (
-          <div className="px-6 pt-5 flex justify-end shrink-0">
+          <div className="px-6 pt-5 pb-1 flex justify-end shrink-0">
             <button
               type="button"
               onClick={handleClose}
               aria-label="Close confirmation"
-              className="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 flex items-center justify-center text-[#141619] transition-colors cursor-pointer"
+              className="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200/80 flex items-center justify-center text-stone-600 hover:text-stone-900 transition-colors cursor-pointer"
             >
-              <X size={17} />
+              <X size={16} />
             </button>
           </div>
         )}
 
-        {/* Animated Step Body */}
-        <div className="px-6 sm:px-7 py-5 sm:py-6 overflow-y-auto flex-1">
+        {/* Scrollable Middle Body */}
+        <div className="px-6 sm:px-7 py-5 overflow-y-auto flex-1">
           <AnimatePresence mode="wait" custom={direction}>
             {orderSubmitted ? (
               <motion.div
                 key="submitted"
-                initial={{ opacity: 0, scale: 0.96, y: 10 }}
+                initial={{ opacity: 0, scale: 0.97, y: 10 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
                 className="text-center space-y-5 pb-2"
               >
-                <div className="w-14 h-14 mx-auto rounded-full bg-emerald-50 border border-emerald-200 flex items-center justify-center">
+                <div className="w-16 h-16 mx-auto rounded-full bg-emerald-50 border border-emerald-200/80 flex items-center justify-center shadow-xs">
                   <CheckCircle className="w-8 h-8 text-[#25D366]" />
                 </div>
 
                 <div>
-                  <div className="text-[11px] font-semibold uppercase tracking-[0.2em] text-gray-400 mb-1">
+                  <div className="inline-block text-[11px] font-semibold uppercase tracking-[0.18em] text-stone-400 bg-stone-100 px-3 py-1 rounded-full mb-2">
                     Reference · {orderRef}
                   </div>
-                  <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#141619]">
+                  <h3 className="text-2xl sm:text-[26px] font-bold tracking-tight text-stone-900">
                     Inspection Order Ready
                   </h3>
-                  <p className="text-sm text-gray-500 mt-1.5 max-w-sm mx-auto leading-relaxed">
-                    Your request is ready for our Kawaala, Kampala dispatch desk on WhatsApp.
-                  </p>
                 </div>
 
-                <div className="bg-[#F8FAFC] border border-gray-200 rounded-2xl p-4 text-left text-xs sm:text-sm space-y-2.5">
+                <div className="bg-stone-50/90 border border-stone-200/70 rounded-2xl p-4 text-left text-xs sm:text-sm space-y-2.5">
                   <div className="flex justify-between gap-4">
-                    <span className="text-gray-500 shrink-0">Service(s)</span>
-                    <span className="font-semibold text-[#141619] text-right">
+                    <span className="text-stone-500 shrink-0">Service(s)</span>
+                    <span className="font-semibold text-stone-900 text-right">
                       {selectedServices.join(', ')}
                     </span>
                   </div>
                   <div className="flex justify-between gap-4">
-                    <span className="text-gray-500 shrink-0">Category</span>
-                    <span className="font-semibold text-[#141619] text-right">{propertyCategory}</span>
+                    <span className="text-stone-500 shrink-0">Property</span>
+                    <span className="font-semibold text-stone-900 text-right">{propertyCategory}</span>
                   </div>
                   <div className="flex justify-between gap-4">
-                    <span className="text-gray-500 shrink-0">Date · Area</span>
-                    <span className="font-semibold text-[#141619] text-right">
-                      {displayDate} · {district}
-                    </span>
+                    <span className="text-stone-500 shrink-0">Date</span>
+                    <span className="font-semibold text-stone-900 text-right">{displayDate}</span>
                   </div>
                   <div className="flex justify-between gap-4">
-                    <span className="text-gray-500 shrink-0">Phone</span>
-                    <span className="font-semibold text-[#141619] text-right tabular-nums">{phone}</span>
+                    <span className="text-stone-500 shrink-0">Location</span>
+                    <span className="font-semibold text-stone-900 text-right">{district}</span>
+                  </div>
+                  <div className="flex justify-between gap-4">
+                    <span className="text-stone-500 shrink-0">Phone</span>
+                    <span className="font-semibold text-stone-900 text-right tabular-nums">{phone}</span>
                   </div>
                   {propertySize.trim() && (
                     <div className="flex justify-between gap-4">
-                      <span className="text-gray-500 shrink-0">Size / Notes</span>
-                      <span className="font-semibold text-[#141619] text-right">{propertySize}</span>
+                      <span className="text-stone-500 shrink-0">Size / Notes</span>
+                      <span className="font-semibold text-stone-900 text-right">{propertySize}</span>
                     </div>
                   )}
+                  <div className="flex justify-between gap-4 pt-2 border-t border-stone-200/70">
+                    <span className="text-stone-500 shrink-0">Est. Quote</span>
+                    <span className="font-bold text-amber-700 text-right tabular-nums">
+                      {estimate.formatted}
+                    </span>
+                  </div>
                 </div>
 
-                <div className="flex flex-col sm:flex-row gap-3 pt-1">
+                <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
                   <a
                     href={whatsappOrderUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex-1 inline-flex items-center justify-center gap-2 py-3.5 px-6 rounded-full bg-[#25D366] hover:bg-[#1ebe5b] text-[#141619] font-bold text-sm shadow-lg shadow-emerald-500/20 transition-all hover:scale-[1.01]"
+                    className="flex-1 inline-flex items-center justify-center gap-2 py-3.5 px-5 rounded-2xl bg-[#25D366] hover:bg-[#1ebe5b] text-white font-semibold text-sm shadow-sm shadow-emerald-500/20 transition-all"
                   >
-                    <MessageCircle size={18} />
-                    <span>Open WhatsApp Order</span>
+                    <MessageCircle size={17} />
+                    <span>Open WhatsApp Again</span>
                   </a>
                   <button
                     type="button"
                     onClick={resetAll}
-                    className="px-6 py-3.5 rounded-full bg-gray-100 hover:bg-gray-200 text-[#141619] font-semibold text-sm transition-colors cursor-pointer"
+                    className="px-5 py-3.5 rounded-2xl bg-stone-100 hover:bg-stone-200/80 text-stone-700 font-medium text-sm transition-colors cursor-pointer"
                   >
                     New Booking
                   </button>
@@ -657,19 +1158,18 @@ function BookingModal({ isOpen, initialPest = 'Residential Pest Control', onClos
                 initial="enter"
                 animate="center"
                 exit="exit"
-                transition={{ duration: 0.26, ease: [0.16, 1, 0.3, 1] }}
+                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
               >
-                {/* STEP 1: INSPECTION CADENCE */}
+                {/* STEP 1: INSPECTION PLAN */}
                 {step === 1 && (
-                  <div className="space-y-5">
+                  <div className="space-y-4">
                     <div>
-                      <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#141619] mb-1">
-                        Book a site inspection.
+                      <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-stone-900">
+                        Book a site inspection
                       </h3>
-                      <p className="text-sm text-gray-500 font-medium">Choose Inspection Plan</p>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                       {CADENCE_OPTIONS.map((option) => {
                         const isSelected = cadence === option.id;
                         return (
@@ -677,20 +1177,20 @@ function BookingModal({ isOpen, initialPest = 'Residential Pest Control', onClos
                             key={option.id}
                             type="button"
                             onClick={() => setCadence(option.id)}
-                            className={`relative text-left p-4 rounded-2xl border transition-all duration-200 cursor-pointer flex flex-col justify-between min-h-[116px] ${
+                            className={`relative text-left p-4 rounded-2xl border transition-all duration-200 cursor-pointer flex flex-col justify-between min-h-[108px] ${
                               isSelected
-                                ? 'bg-gradient-to-br from-[#F59E0B] via-[#D97706] to-[#141619] text-white border-[#F59E0B] shadow-lg scale-[1.01]'
-                                : 'bg-[#F8FAFC] hover:bg-amber-50/60 text-[#141619] border-gray-200'
+                                ? 'bg-amber-50/95 border-amber-400 text-stone-900 shadow-sm ring-2 ring-amber-400/25'
+                                : 'bg-white hover:bg-stone-50 text-stone-800 border-stone-200/80'
                             }`}
                           >
                             <div className="flex items-start justify-between gap-1.5">
-                              <span className="font-bold text-base">{option.title}</span>
+                              <span className="font-semibold text-[15px]">{option.title}</span>
                               {option.recommended && (
                                 <span
-                                  className={`text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full shrink-0 ${
+                                  className={`text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full shrink-0 ${
                                     isSelected
-                                      ? 'bg-[#141619] text-[#F59E0B]'
-                                      : 'bg-[#F59E0B]/20 text-[#92400E]'
+                                      ? 'bg-amber-500 text-white'
+                                      : 'bg-amber-100 text-amber-800'
                                   }`}
                                 >
                                   Popular
@@ -699,7 +1199,7 @@ function BookingModal({ isOpen, initialPest = 'Residential Pest Control', onClos
                             </div>
                             <span
                               className={`text-xs leading-snug mt-3 ${
-                                isSelected ? 'text-white/90' : 'text-gray-500'
+                                isSelected ? 'text-stone-700' : 'text-stone-500'
                               }`}
                             >
                               {option.subtitle}
@@ -708,31 +1208,30 @@ function BookingModal({ isOpen, initialPest = 'Residential Pest Control', onClos
                         );
                       })}
                     </div>
-
-                    <button
-                      type="button"
-                      onClick={() => goToStep(2)}
-                      className="w-full py-4 px-6 rounded-full bg-[#141619] hover:bg-[#F59E0B] text-white hover:text-[#141619] font-bold text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                    >
-                      <span>Start Inspection Booking</span>
-                      <ArrowRight size={16} />
-                    </button>
                   </div>
                 )}
 
                 {/* STEP 2: MULTI-SELECT SERVICE / PESTS */}
                 {step === 2 && (
-                  <div className="space-y-4">
+                  <motion.div animate={servicesShake} className="space-y-3">
                     <div>
-                      <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#141619]">
-                        Select what you need treated
+                      <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-stone-900">
+                        What do you need treated?
                       </h3>
-                      <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
-                        Tap one or more pests or cleaning services you want handled.
-                      </p>
                     </div>
 
-                    <div className="space-y-2.5 max-h-[48vh] overflow-y-auto pr-1">
+                    {serviceError && (
+                      <motion.div
+                        initial={{ opacity: 0, y: -4 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        className="flex items-center gap-2 text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200/80 px-3.5 py-2.5 rounded-xl"
+                      >
+                        <AlertCircle size={14} className="shrink-0" />
+                        <span>{serviceError}</span>
+                      </motion.div>
+                    )}
+
+                    <div className="space-y-2">
                       {BOOKING_SERVICES.map((service) => {
                         const checked = selectedServices.includes(service.id);
                         return (
@@ -740,57 +1239,54 @@ function BookingModal({ isOpen, initialPest = 'Residential Pest Control', onClos
                             key={service.id}
                             type="button"
                             onClick={() => toggleService(service.id)}
-                            className={`w-full text-left px-4 py-3.5 rounded-2xl border transition-all duration-200 flex items-center justify-between gap-4 cursor-pointer ${
+                            className={`w-full text-left px-4 py-3 rounded-2xl border transition-all duration-200 flex items-center justify-between gap-3 cursor-pointer ${
                               checked
-                                ? 'bg-[#141619] text-white border-[#141619] shadow-md'
-                                : 'bg-[#F8FAFC] hover:bg-gray-100 text-[#141619] border-gray-200'
+                                ? 'bg-amber-50/90 border-amber-400/90 text-stone-900 shadow-xs ring-1 ring-amber-400/25'
+                                : 'bg-white hover:bg-stone-50 border-stone-200/80 text-stone-800'
                             }`}
                           >
-                            <div>
-                              <div className="font-bold text-sm sm:text-base">{service.title}</div>
-                              <div className={`text-xs mt-0.5 ${checked ? 'text-gray-300' : 'text-gray-500'}`}>
+                            <div className="min-w-0">
+                              <div className="font-semibold text-sm">{service.title}</div>
+                              <div className="text-xs text-stone-500 mt-0.5 truncate">
                                 {service.subtitle}
                               </div>
                             </div>
                             <span
-                              className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                              className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-all ${
                                 checked
-                                  ? 'bg-[#F59E0B] text-[#141619]'
-                                  : 'border border-gray-300 bg-white'
+                                  ? 'bg-amber-500 text-white shadow-xs'
+                                  : 'border border-stone-300 bg-stone-50'
                               }`}
                             >
-                              {checked && <Check size={14} strokeWidth={3} />}
+                              {checked && <Check size={13} strokeWidth={3} />}
                             </span>
                           </button>
                         );
                       })}
                     </div>
 
-                    <button
-                      type="button"
-                      disabled={selectedServices.length === 0}
-                      onClick={() => goToStep(3)}
-                      className="w-full py-4 px-6 rounded-full bg-[#141619] hover:bg-[#F59E0B] disabled:opacity-40 text-white hover:text-[#141619] font-bold text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                    >
-                      <span>Continue ({selectedServices.length} selected)</span>
-                      <ArrowRight size={16} />
-                    </button>
-                  </div>
+                    {selectedServices.length > 0 && (
+                      <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-2xl bg-amber-50/75 border border-amber-200/75 text-xs">
+                        <span className="text-stone-600 font-medium inline-flex items-center gap-1.5">
+                          <Calculator size={13} className="text-amber-600 shrink-0" />
+                          <span>Est. Quote</span>
+                        </span>
+                        <span className="font-bold text-stone-900 tabular-nums">{estimate.formatted}</span>
+                      </div>
+                    )}
+                  </motion.div>
                 )}
 
                 {/* STEP 3: PROPERTY CATEGORY */}
                 {step === 3 && (
-                  <div className="space-y-4">
+                  <div className="space-y-3">
                     <div>
-                      <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#141619]">
+                      <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-stone-900">
                         Select property type
                       </h3>
-                      <p className="text-xs sm:text-sm text-gray-500 mt-0.5">
-                        Tap your property type to continue immediately.
-                      </p>
                     </div>
 
-                    <div className="space-y-2.5 max-h-[54vh] overflow-y-auto pr-1">
+                    <div className="space-y-2">
                       {PROPERTY_CATEGORIES.map((cat) => {
                         const Icon = cat.icon;
                         const isSelected = propertyCategory === cat.id;
@@ -802,39 +1298,31 @@ function BookingModal({ isOpen, initialPest = 'Residential Pest Control', onClos
                               setPropertyCategory(cat.id);
                               goToStep(4);
                             }}
-                            className={`w-full text-left px-4 py-3.5 rounded-2xl border transition-all duration-200 flex items-center justify-between gap-4 cursor-pointer group ${
+                            className={`w-full text-left px-4 py-3 rounded-2xl border transition-all duration-200 flex items-center justify-between gap-3 cursor-pointer group ${
                               isSelected
-                                ? 'bg-gradient-to-r from-[#F59E0B] to-[#D97706] text-[#141619] border-[#F59E0B] shadow-md'
-                                : 'bg-[#F8FAFC] hover:bg-[#141619] hover:text-white hover:border-[#141619] text-[#141619] border-gray-200'
+                                ? 'bg-amber-50/90 border-amber-400/90 text-stone-900 shadow-xs ring-1 ring-amber-400/25'
+                                : 'bg-white hover:bg-amber-50/40 hover:border-amber-300/80 text-stone-800 border-stone-200/80'
                             }`}
                           >
-                            <div className="flex items-center gap-3.5">
+                            <div className="flex items-center gap-3">
                               <span
-                                className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
+                                className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
                                   isSelected
-                                    ? 'bg-[#141619]/15 text-[#141619]'
-                                    : 'bg-white border border-gray-200 text-[#141619] group-hover:bg-white/10 group-hover:text-[#F59E0B] group-hover:border-transparent'
+                                    ? 'bg-amber-500 text-white'
+                                    : 'bg-stone-100 text-stone-600 group-hover:bg-amber-100 group-hover:text-amber-700'
                                 }`}
                               >
-                                <Icon size={18} />
+                                <Icon size={17} />
                               </span>
                               <div>
-                                <div className="font-bold text-sm sm:text-base">{cat.title}</div>
-                                <div
-                                  className={`text-xs ${
-                                    isSelected
-                                      ? 'text-[#141619]/80'
-                                      : 'text-gray-500 group-hover:text-gray-300'
-                                  }`}
-                                >
-                                  {cat.subtitle}
-                                </div>
+                                <div className="font-semibold text-sm">{cat.title}</div>
+                                <div className="text-xs text-stone-500">{cat.subtitle}</div>
                               </div>
                             </div>
                             <ArrowRight
                               size={16}
                               className={`shrink-0 transition-transform group-hover:translate-x-1 ${
-                                isSelected ? 'text-[#141619]' : 'text-gray-400 group-hover:text-white'
+                                isSelected ? 'text-amber-600' : 'text-stone-400 group-hover:text-amber-600'
                               }`}
                             />
                           </button>
@@ -846,59 +1334,84 @@ function BookingModal({ isOpen, initialPest = 'Residential Pest Control', onClos
 
                 {/* STEP 4: DATE & DETECT MY LOCATION */}
                 {step === 4 && (
-                  <div className="space-y-5">
-                    <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#141619]">
-                      Choose your inspection date
-                    </h3>
+                  <div className="space-y-4">
+                    <div>
+                      <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-stone-900">
+                        Choose your inspection date
+                      </h3>
+                    </div>
 
                     <div className="flex flex-wrap gap-2">
-                      {['As Soon As Possible', 'Tomorrow', 'In 3 Days'].map((preset) => {
-                        const active = !exactDate && dateChoice === preset;
+                      {[
+                        { label: 'As Soon As Possible', offset: 0 },
+                        { label: 'Tomorrow', offset: 1 },
+                        { label: 'In 3 Days', offset: 3 },
+                      ].map((preset) => {
+                        const active = dateChoice === preset.label;
                         return (
                           <button
-                            key={preset}
+                            key={preset.label}
                             type="button"
-                            onClick={() => {
-                              setDateChoice(preset);
-                              setExactDate('');
-                            }}
-                            className={`px-4 py-2 rounded-full text-xs sm:text-sm font-semibold border transition-all cursor-pointer ${
+                            onClick={() => handleSelectDatePreset(preset.label, preset.offset)}
+                            className={`px-4 py-2 rounded-full text-xs sm:text-sm font-medium border transition-all cursor-pointer ${
                               active
-                                ? 'bg-[#141619] text-white border-[#141619]'
-                                : 'bg-white text-[#141619] border-gray-200 hover:border-[#141619]'
+                                ? 'bg-amber-500 text-white border-amber-500 shadow-xs shadow-amber-500/20'
+                                : 'bg-white text-stone-700 border-stone-200 hover:border-amber-300 hover:bg-amber-50/40'
                             }`}
                           >
-                            {preset}
+                            {preset.label}
                           </button>
                         );
                       })}
                     </div>
 
-                    <div>
-                      <label className="flex items-center gap-1.5 text-xs font-semibold text-gray-600 mb-2">
-                        <Calendar size={14} className="text-[#D97706]" />
-                        <span>Or select exact calendar date</span>
+                    <motion.div animate={dateShake}>
+                      <label className="flex items-center justify-between text-xs font-medium text-stone-600 mb-1.5">
+                        <span className="inline-flex items-center gap-1.5">
+                          <Calendar size={14} className="text-amber-600" />
+                          <span>Inspection calendar date</span>
+                        </span>
+                        {exactDate && (
+                          <span className="text-amber-700 font-semibold">
+                            {formatReadableDate(exactDate)}
+                          </span>
+                        )}
                       </label>
                       <input
                         type="date"
                         min={todayISO}
                         value={exactDate}
-                        onChange={(e) => setExactDate(e.target.value)}
-                        className="w-full px-4 py-3 rounded-2xl border border-gray-200 bg-[#F8FAFC] text-[#141619] text-sm font-medium focus:outline-none focus:border-[#141619]"
+                        onChange={(e) => handleExactDateChange(e.target.value)}
+                        style={{ colorScheme: 'light' }}
+                        className={`w-full px-4 py-3 rounded-2xl border text-base sm:text-sm font-medium focus:outline-none transition-all ${
+                          dateError
+                            ? 'border-rose-400 bg-rose-50/50 text-stone-900 ring-4 ring-rose-500/15'
+                            : 'border-stone-200 bg-white text-stone-900 focus:border-amber-500 focus:ring-4 focus:ring-amber-500/10'
+                        }`}
                       />
-                    </div>
+                      {dateError && (
+                        <motion.p
+                          initial={{ opacity: 0, y: -4 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          className="text-xs font-medium text-rose-600 mt-1.5 flex items-center gap-1.5"
+                        >
+                          <AlertCircle size={13} />
+                          <span>{dateError}</span>
+                        </motion.p>
+                      )}
+                    </motion.div>
 
-                    <div>
-                      <div className="flex items-center justify-between gap-2 mb-2">
-                        <label className="flex items-center gap-1.5 text-xs font-semibold text-gray-600">
-                          <MapPin size={14} className="text-[#D97706]" />
+                    <motion.div animate={locationShake}>
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <label className="flex items-center gap-1.5 text-xs font-medium text-stone-600">
+                          <MapPin size={14} className="text-amber-600" />
                           <span>District / Area</span>
                         </label>
                         <button
                           type="button"
                           onClick={handleDetectLocation}
                           disabled={detectingLocation}
-                          className="inline-flex items-center gap-1.5 text-xs font-bold text-[#D97706] hover:text-[#141619] transition-colors cursor-pointer disabled:opacity-60"
+                          className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-700 hover:text-amber-800 bg-amber-50 hover:bg-amber-100/80 border border-amber-200/80 px-3 py-1 rounded-full transition-colors cursor-pointer disabled:opacity-60"
                         >
                           <LocateFixed size={13} className={detectingLocation ? 'animate-spin' : ''} />
                           <span>{detectingLocation ? 'Detecting GPS...' : 'Detect My Location'}</span>
@@ -909,17 +1422,18 @@ function BookingModal({ isOpen, initialPest = 'Residential Pest Control', onClos
                         value={district}
                         onChange={(e) => {
                           setDistrict(e.target.value);
-                          if (!e.target.value.startsWith('Live GPS')) {
+                          setLocationFeedback(null);
+                          if (e.target.value !== detectedOption) {
                             setGpsCoords(null);
                           }
                         }}
-                        className="w-full px-4 py-3.5 rounded-2xl border border-gray-200 bg-[#F8FAFC] text-[#141619] text-sm font-medium focus:outline-none focus:border-[#141619]"
+                        className={`w-full px-4 py-3 rounded-2xl border text-base sm:text-sm font-medium focus:outline-none transition-all ${
+                          locationFeedback?.type === 'error'
+                            ? 'border-amber-400 bg-amber-50/30 text-stone-900'
+                            : 'border-stone-200 bg-white text-stone-900 focus:border-amber-500 focus:ring-4 focus:ring-amber-500/10'
+                        }`}
                       >
-                        {gpsCoords && (
-                          <option value={`Live GPS (${gpsCoords.lat}, ${gpsCoords.lng})`}>
-                            Live GPS ({gpsCoords.lat}, {gpsCoords.lng})
-                          </option>
-                        )}
+                        {detectedOption && <option value={detectedOption}>{detectedOption}</option>}
                         {KAMPALA_DISTRICTS.map((area) => (
                           <option key={area} value={area}>
                             {area}
@@ -927,57 +1441,72 @@ function BookingModal({ isOpen, initialPest = 'Residential Pest Control', onClos
                         ))}
                       </select>
 
-                      {locationMessage && (
-                        <p className="text-xs font-medium text-[#D97706] mt-1.5">{locationMessage}</p>
+                      {locationFeedback && (
+                        <motion.p
+                          initial={{ opacity: 0, y: -4 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          className={`text-xs font-medium mt-1.5 flex items-center gap-1.5 ${
+                            locationFeedback.type === 'success' ? 'text-emerald-700' : 'text-amber-700'
+                          }`}
+                        >
+                          {locationFeedback.type === 'success' ? (
+                            <CheckCircle size={13} />
+                          ) : (
+                            <AlertCircle size={13} />
+                          )}
+                          <span>{locationFeedback.text}</span>
+                        </motion.p>
                       )}
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => goToStep(5)}
-                      className="w-full py-4 px-6 rounded-full bg-[#141619] hover:bg-[#F59E0B] text-white hover:text-[#141619] font-bold text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                    >
-                      <span>Continue</span>
-                      <ArrowRight size={16} />
-                    </button>
+                    </motion.div>
                   </div>
                 )}
 
                 {/* STEP 5: PHONE NUMBER & NAME */}
                 {step === 5 && (
-                  <form onSubmit={handlePhoneContinue} className="space-y-5">
-                    <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#141619]">
-                      Enter your phone number
-                    </h3>
-
+                  <form id="booking-phone-form" noValidate onSubmit={handlePhoneContinue} className="space-y-4">
                     <div>
-                      <label className="flex items-center gap-1.5 text-xs font-bold text-[#141619] mb-2">
-                        <Phone size={14} className="text-[#D97706]" />
+                      <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-stone-900">
+                        Enter your phone number
+                      </h3>
+                    </div>
+
+                    <motion.div animate={phoneShake}>
+                      <label className="flex items-center gap-1.5 text-xs font-semibold text-stone-700 mb-1.5">
+                        <Phone size={14} className="text-amber-600" />
                         <span>Phone / WhatsApp Number *</span>
                       </label>
                       <input
                         type="tel"
                         autoFocus
-                        required
                         value={phone}
                         onChange={(e) => {
                           setPhone(e.target.value);
-                          setPhoneError(false);
+                          if (phoneError) setPhoneError(null);
                         }}
-                        placeholder="+256 750 908312"
-                        className={`w-full px-4 py-3.5 rounded-2xl border text-base font-medium bg-white text-[#141619] placeholder:text-gray-400 focus:outline-none transition-colors ${
+                        placeholder="e.g. 0750 908312 or +256 750 908312"
+                        className={`w-full px-4 py-3.5 rounded-2xl border text-base font-medium text-stone-900 placeholder:text-stone-400 focus:outline-none transition-all ${
                           phoneError
-                            ? 'border-red-500 focus:border-red-600'
-                            : 'border-gray-300 focus:border-[#141619]'
+                            ? 'border-rose-400 bg-rose-50/50 ring-4 ring-rose-500/15 focus:border-rose-500'
+                            : 'border-stone-200 bg-white focus:border-amber-500 focus:ring-4 focus:ring-amber-500/10'
                         }`}
                       />
-                      {phoneError && (
-                        <p className="text-xs text-red-600 mt-1">Please enter your phone or WhatsApp number.</p>
-                      )}
-                    </div>
+                      <AnimatePresence>
+                        {phoneError && (
+                          <motion.div
+                            initial={{ opacity: 0, y: -4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -4 }}
+                            className="flex items-center gap-1.5 text-xs font-medium text-rose-600 mt-2"
+                          >
+                            <AlertCircle size={14} className="shrink-0" />
+                            <span>{phoneError}</span>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </motion.div>
 
                     <div>
-                      <label className="block text-xs font-bold text-[#141619] mb-2">
+                      <label className="block text-xs font-semibold text-stone-700 mb-1.5">
                         Your Name or Business (Optional)
                       </label>
                       <input
@@ -985,42 +1514,36 @@ function BookingModal({ isOpen, initialPest = 'Residential Pest Control', onClos
                         value={customerName}
                         onChange={(e) => setCustomerName(e.target.value)}
                         placeholder="e.g. Grace Namukasa"
-                        className="w-full px-4 py-3.5 rounded-2xl border border-gray-200 bg-[#F8FAFC] text-sm font-medium text-[#141619] placeholder:text-gray-400 focus:outline-none focus:border-[#141619]"
+                        className="w-full px-4 py-3.5 rounded-2xl border border-stone-200 bg-white text-base sm:text-sm font-medium text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-amber-500 focus:ring-4 focus:ring-amber-500/10 transition-all"
                       />
                     </div>
-
-                    <button
-                      type="submit"
-                      className="w-full py-4 px-6 rounded-full bg-[#141619] hover:bg-[#F59E0B] text-white hover:text-[#141619] font-bold text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                    >
-                      <span>Continue</span>
-                      <ArrowRight size={16} />
-                    </button>
                   </form>
                 )}
 
-                {/* STEP 6: PROPERTY SIZE / CONTEXT + CONFIRM ON WHATSAPP */}
+                {/* STEP 6: PROPERTY SIZE / CONTEXT */}
                 {step === 6 && (
                   <div className="space-y-4">
-                    <h3 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#141619]">
-                      Property size &amp; details
-                    </h3>
+                    <div>
+                      <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-stone-900">
+                        Property size &amp; notes
+                      </h3>
+                    </div>
 
                     <div>
-                      <label className="flex items-center gap-1.5 text-xs font-bold text-[#141619] mb-2">
-                        <Ruler size={14} className="text-[#D97706]" />
-                        <span>Estimated Size or Extra Context (Optional)</span>
+                      <label className="flex items-center gap-1.5 text-xs font-semibold text-stone-700 mb-1.5">
+                        <Ruler size={14} className="text-amber-600" />
+                        <span>Estimated Size or Notes (Optional)</span>
                       </label>
                       <input
                         type="text"
                         value={propertySize}
                         onChange={(e) => setPropertySize(e.target.value)}
-                        placeholder="e.g. 4 bedrooms, kitchen & compound, or 5 acres"
-                        className="w-full px-4 py-3 rounded-2xl border border-gray-300 bg-white text-sm font-medium text-[#141619] placeholder:text-gray-400 focus:outline-none focus:border-[#141619]"
+                        placeholder="e.g. 4 bedrooms, kitchen & compound"
+                        className="w-full px-4 py-3 rounded-2xl border border-stone-200 bg-white text-base sm:text-sm font-medium text-stone-900 placeholder:text-stone-400 focus:outline-none focus:border-amber-500 focus:ring-4 focus:ring-amber-500/10 transition-all"
                       />
                     </div>
 
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap gap-1.5">
                       {SIZE_CHIPS.map((chip) => {
                         const active = propertySize === chip;
                         return (
@@ -1030,8 +1553,8 @@ function BookingModal({ isOpen, initialPest = 'Residential Pest Control', onClos
                             onClick={() => setPropertySize(chip)}
                             className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors cursor-pointer ${
                               active
-                                ? 'bg-[#141619] text-white border-[#141619]'
-                                : 'bg-white text-gray-700 border-gray-200 hover:border-[#141619]'
+                                ? 'bg-amber-500 text-white border-amber-500'
+                                : 'bg-white text-stone-600 border-stone-200 hover:border-amber-300 hover:bg-amber-50/40'
                             }`}
                           >
                             {chip}
@@ -1040,40 +1563,105 @@ function BookingModal({ isOpen, initialPest = 'Residential Pest Control', onClos
                       })}
                     </div>
 
-                    {/* Order Summary Box */}
-                    <div className="bg-[#F8FAFC] border border-gray-200 rounded-2xl p-4 text-xs sm:text-sm space-y-2">
+                    {/* Soft Order Summary Card */}
+                    <div className="bg-stone-50/90 border border-stone-200/75 rounded-2xl p-4 text-xs sm:text-sm space-y-2">
                       <div className="flex justify-between gap-4">
-                        <span className="text-gray-500 shrink-0">Service(s)</span>
-                        <span className="font-bold text-[#141619] text-right truncate">
+                        <span className="text-stone-500 shrink-0">Service(s)</span>
+                        <span className="font-semibold text-stone-900 text-right truncate">
                           {selectedServices.join(', ')}
                         </span>
                       </div>
                       <div className="flex justify-between gap-4">
-                        <span className="text-gray-500 shrink-0">Category</span>
-                        <span className="font-bold text-[#141619] text-right">{propertyCategory}</span>
+                        <span className="text-stone-500 shrink-0">Property</span>
+                        <span className="font-semibold text-stone-900 text-right">{propertyCategory}</span>
                       </div>
                       <div className="flex justify-between gap-4">
-                        <span className="text-gray-500 shrink-0">Date · District</span>
-                        <span className="font-bold text-[#141619] text-right">
-                          {displayDate} · {district}
+                        <span className="text-stone-500 shrink-0">Date</span>
+                        <span className="font-semibold text-stone-900 text-right">{displayDate}</span>
+                      </div>
+                      <div className="flex justify-between gap-4">
+                        <span className="text-stone-500 shrink-0">Area</span>
+                        <span className="font-semibold text-stone-900 text-right truncate">{district}</span>
+                      </div>
+                      <div className="flex items-center justify-between gap-4 pt-2.5 mt-1 border-t border-stone-200/75">
+                        <div>
+                          <span className="text-stone-600 font-medium block">Est. Quote (UGX)</span>
+                          <span className="text-[11px] text-stone-400">{estimate.note}</span>
+                        </div>
+                        <span className="font-bold text-amber-700 text-right tabular-nums shrink-0">
+                          {estimate.formatted}
                         </span>
                       </div>
                     </div>
-
-                    <button
-                      type="button"
-                      onClick={handleConfirmOrder}
-                      className="w-full py-4 px-6 rounded-full bg-[#25D366] hover:bg-[#1ebe5b] text-[#141619] font-extrabold text-sm inline-flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/25 transition-transform hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
-                    >
-                      <MessageCircle size={18} />
-                      <span>Confirm Site Inspection on WhatsApp</span>
-                    </button>
                   </div>
                 )}
               </motion.div>
             )}
           </AnimatePresence>
         </div>
+
+        {/* Sticky Footer CTA (always visible without scrolling) */}
+        {!orderSubmitted && step !== 3 && (
+          <div className="px-6 sm:px-7 py-4 border-t border-stone-100 bg-[#FCFBF9] shrink-0">
+            {step === 1 && (
+              <button
+                type="button"
+                onClick={() => goToStep(2)}
+                className="w-full py-3.5 px-6 rounded-2xl bg-[#22252A] hover:bg-[#141619] text-white font-semibold text-sm inline-flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer"
+              >
+                <span>Start Inspection Booking</span>
+                <ArrowRight size={16} />
+              </button>
+            )}
+
+            {step === 2 && (
+              <button
+                type="button"
+                onClick={handleStep2Continue}
+                className="w-full py-3.5 px-6 rounded-2xl bg-[#22252A] hover:bg-[#141619] text-white font-semibold text-sm inline-flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer"
+              >
+                <span>Continue ({selectedServices.length} selected)</span>
+                <ArrowRight size={16} />
+              </button>
+            )}
+
+            {step === 4 && (
+              <button
+                type="button"
+                onClick={handleStep4Continue}
+                className="w-full py-3.5 px-6 rounded-2xl bg-[#22252A] hover:bg-[#141619] text-white font-semibold text-sm inline-flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer"
+              >
+                <span>Continue</span>
+                <ArrowRight size={16} />
+              </button>
+            )}
+
+            {step === 5 && (
+              <button
+                type="submit"
+                form="booking-phone-form"
+                className="w-full py-3.5 px-6 rounded-2xl bg-[#22252A] hover:bg-[#141619] text-white font-semibold text-sm inline-flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer"
+              >
+                <span>Continue</span>
+                <ArrowRight size={16} />
+              </button>
+            )}
+
+            {step === 6 && (
+              <a
+                href={whatsappOrderUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={handleConfirmOrder}
+                className="w-full py-3.5 px-6 rounded-2xl bg-[#25D366] hover:bg-[#1ebe5b] text-white font-semibold text-sm inline-flex items-center justify-center gap-2 shadow-md shadow-emerald-500/20 transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
+              >
+                <MessageCircle size={18} />
+                <span>Confirm Site Inspection on WhatsApp</span>
+                <ArrowUpRight size={16} />
+              </a>
+            )}
+          </div>
+        )}
       </motion.div>
     </div>
   );
@@ -1093,50 +1681,54 @@ function ProjectModal({ project, onClose, onBook }: ProjectModalProps) {
   if (!project) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm overflow-y-auto">
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/50 backdrop-blur-md overflow-y-auto"
+    >
       <motion.div
-        initial={{ opacity: 0, y: 24 }}
-        animate={{ opacity: 1, y: 0 }}
-        exit={{ opacity: 0, y: 24 }}
-        className="relative w-full max-w-4xl p-6 sm:p-10 bg-[#1D2025] border border-white/15 rounded-[32px] text-white my-auto max-h-[90vh] overflow-y-auto"
+        initial={{ opacity: 0, y: 20, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 20, scale: 0.98 }}
+        onClick={(e) => e.stopPropagation()}
+        className="relative w-full max-w-4xl p-6 sm:p-10 bg-[#FCFBF9] border border-stone-200/80 rounded-[32px] text-[#1C1917] shadow-[0_24px_70px_-15px_rgba(28,25,23,0.22)] my-auto max-h-[90vh] overflow-y-auto"
       >
         <button
           onClick={onClose}
           aria-label="Close treatment details"
-          className="absolute top-6 right-6 w-11 h-11 flex items-center justify-center rounded-full bg-white/10 hover:bg-white/20 transition-colors text-white cursor-pointer z-10"
+          className="absolute top-6 right-6 w-11 h-11 flex items-center justify-center rounded-full bg-stone-100 hover:bg-stone-200/80 transition-colors text-stone-700 cursor-pointer z-10"
         >
           <X size={20} />
         </button>
 
-        <h2 className="text-2xl sm:text-4xl font-bold uppercase tracking-tight text-white mb-4 pr-12">
+        <h2 className="text-2xl sm:text-4xl font-bold uppercase tracking-tight text-[#1C1917] mb-3 pr-12">
           {project.title}
         </h2>
 
-        <p className="text-base sm:text-lg text-gray-300 font-light mb-8 leading-relaxed">
+        <p className="text-base sm:text-lg text-stone-600 font-normal mb-8 leading-relaxed">
           {project.description}
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
           {project.images.map((img, idx) => (
-            <div key={idx} className="overflow-hidden rounded-2xl border border-white/10 h-56 sm:h-72 bg-[#141619]">
+            <div key={idx} className="overflow-hidden rounded-2xl border border-stone-200/80 h-56 sm:h-72 bg-[#F5F2EC]">
               <ResilientImage
                 src={img}
                 alt={`${project.title} view ${idx + 1}`}
-                className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
+                className="w-full h-full object-cover hover:scale-105 transition-transform duration-200"
               />
             </div>
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-4 pt-5 border-t border-white/10">
-          <div className="flex items-center gap-2 text-xs tracking-wider uppercase text-gray-300">
-            <ShieldCheck size={18} className="text-[#F59E0B]" />
-            <span>Pet & Child Safe Formula · 100% Satisfaction Guarantee</span>
+        <div className="flex flex-wrap items-center justify-between gap-4 pt-5 border-t border-stone-200/80">
+          <div className="flex items-center gap-2 text-xs tracking-wider uppercase text-stone-600 font-medium">
+            <ShieldCheck size={18} className="text-[#D97706]" />
+            <span>Pet &amp; Child Safe Formula · 100% Satisfaction Guarantee</span>
           </div>
           <div className="flex items-center gap-3">
             <button
               onClick={onClose}
-              className="px-6 py-3 rounded-full border border-white/20 text-white font-medium uppercase tracking-wider text-xs hover:bg-white/10 transition-colors cursor-pointer min-h-[44px]"
+              className="px-6 py-3 rounded-full border border-stone-300 bg-white text-stone-700 font-medium uppercase tracking-wider text-xs hover:bg-stone-100 transition-colors cursor-pointer min-h-[44px]"
             >
               Close
             </button>
@@ -1212,7 +1804,7 @@ function RateUsModal({ isOpen, onClose, onSubmitReview }: RateUsModalProps) {
         initial={{ opacity: 0, scale: 0.92, y: 18 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.92, y: 18 }}
-        transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
         onClick={(e) => e.stopPropagation()}
         className="relative w-full max-w-md p-6 sm:p-7 bg-white text-[#141619] border border-gray-200 rounded-[28px] shadow-2xl"
       >
@@ -1266,9 +1858,6 @@ function RateUsModal({ isOpen, onClose, onSubmitReview }: RateUsModalProps) {
               </div>
               <div>
                 <h3 className="text-lg font-bold text-[#141619] leading-tight">Rate Us</h3>
-                <p className="text-xs sm:text-sm text-gray-500">
-                  How is your experience with {BUSINESS_INFO.shortName}?
-                </p>
               </div>
             </div>
 
@@ -1308,7 +1897,7 @@ function RateUsModal({ isOpen, onClose, onSubmitReview }: RateUsModalProps) {
                     value={quote}
                     onChange={(e) => setQuote(e.target.value)}
                     placeholder="Share a quick note about our team (optional)"
-                    className="w-full px-3.5 py-2.5 bg-[#F8FAFC] border border-gray-200 rounded-xl text-sm text-[#141619] placeholder:text-gray-400 focus:outline-none focus:border-[#141619] resize-none"
+                    className="w-full px-3.5 py-2.5 bg-[#F8FAFC] border border-gray-200 rounded-xl text-base sm:text-sm text-[#141619] placeholder:text-gray-400 focus:outline-none focus:border-[#141619] resize-none"
                   />
                 </motion.div>
               )}
@@ -1358,45 +1947,72 @@ function RateUsModal({ isOpen, onClose, onSubmitReview }: RateUsModalProps) {
 
 interface MarqueeItem {
   src: string;
+  videoSrc?: string;
   label: string;
   imgClassName?: string;
 }
 
 const marqueeRow1: MarqueeItem[] = [
-  { src: IMAGES.heroInspection, label: 'Perimeter Inspection' },
+  {
+    src: IMAGES.heroInspection,
+    videoSrc: VIDEOS.coldFoggingFumigation,
+    label: 'Cold Fogging Fumigation',
+  },
   {
     src: IMAGES.cockroachChase,
     label: 'Rapid Roach Elimination',
     imgClassName: 'object-bottom scale-105',
   },
-  { src: IMAGES.residentialControl, label: 'Family & Pet Safe Living' },
+  {
+    src: IMAGES.residentialControl,
+    videoSrc: VIDEOS.pestTipsAnimation,
+    label: 'Insect & Home Protection',
+    imgClassName: 'object-[center_35%]',
+  },
+  { src: IMAGES.rodentStation, label: 'Rodent Bait Stations', imgClassName: 'object-[center_25%]' },
   { src: IMAGES.commercialFumigation, label: 'Commercial Compliance' },
   { src: IMAGES.termiteElimination, label: 'Thermal Termite Scan' },
-  { src: IMAGES.bedbugThermal, label: 'Sanitized Hospitality' },
-  { src: IMAGES.rodentMosquito, label: 'Outdoor Barrier Defense' },
+  { src: IMAGES.bedbugThermal, label: 'Bed Bug Steam Control', imgClassName: 'object-[center_25%]' },
 ];
 
 const marqueeRow2: MarqueeItem[] = [
+  {
+    src: IMAGES.commercialFumigation,
+    videoSrc: VIDEOS.officeSpraying,
+    label: 'Office & Suite Spraying',
+  },
+  {
+    src: IMAGES.rodentMosquito,
+    videoSrc: VIDEOS.thermalFoggingCrew,
+    label: 'Thermal Fogging Crew',
+  },
+  {
+    src: IMAGES.rodentMosquito,
+    label: 'Mosquito Mist Barrier',
+    imgClassName: 'object-[center_35%]',
+  },
+  {
+    src: IMAGES.terraceScrub,
+    label: 'Deep Floor Scrubbing',
+    imgClassName: 'object-[center_28%]',
+  },
   { src: IMAGES.termiteElimination, label: 'Structural Timber Protection' },
-  { src: IMAGES.bedbugThermal, label: 'Zero-Odor Thermal Treatment' },
-  { src: IMAGES.rodentMosquito, label: 'Yard & Patio Defense' },
-  { src: IMAGES.heroInspection, label: 'Same-Day Local Dispatch' },
-  { src: IMAGES.commercialFumigation, label: 'Warehouse & Kitchen Audits' },
-  { src: IMAGES.residentialControl, label: '100% Home Relief' },
+  { src: IMAGES.bedbugThermal, label: 'Zero-Odor Heat Treatment', imgClassName: 'object-[center_25%]' },
+  { src: IMAGES.residentialControl, label: 'Baseboard Barrier Spray', imgClassName: 'object-[center_25%]' },
 ];
 
 const servicesData = [
   {
     number: '01',
-    title: 'Residential Fumigation & Cleaning',
+    title: 'Residential Fumigation & Control',
     description:
-      'Complete indoor fumigation and deep household cleaning safe for children, pets, and everyday living spaces.',
+      'Targeted indoor fumigation and barrier spraying safe for children, pets, and everyday living spaces.',
     image: IMAGES.residentialControl,
-    imageAlt: 'Bright family living room with dog resting safely after eco-friendly residential pest treatment',
+    imageAlt: 'Pest control technician in respirator spraying targeted barrier mist along kitchen baseboards',
     highlights: [
       'Non-toxic botanical and low-impact perimeter barriers',
       'Targets ants, cockroaches, spiders, and household pests',
-      'Thorough post-treatment sanitization & safe re-entry',
+      'Thorough post-treatment clearance & safe re-entry',
     ],
     bookingKey: 'Residential Pest Control',
   },
@@ -1404,7 +2020,7 @@ const servicesData = [
     number: '02',
     title: 'Commercial Fumigation & Sanitation',
     description:
-      'Licensed structural fumigation and deep cleaning for restaurants, offices, food facilities, and Kampala warehouses.',
+      'Licensed structural fumigation and monitoring for restaurants, offices, food facilities, and Kampala warehouses.',
     image: IMAGES.commercialFumigation,
     imageAlt: 'Certified technician inspecting stainless steel commercial facility compliance',
     highlights: [
@@ -1434,7 +2050,7 @@ const servicesData = [
     description:
       'Discrete same-day thermal and residual treatments eliminating bed bugs across every life stage.',
     image: IMAGES.bedbugThermal,
-    imageAlt: 'Clean sunlit hotel bedroom with fresh linens after thermal bed bug eradication',
+    imageAlt: 'Pest control technician using a thermal steam wand on hotel mattress seams',
     highlights: [
       'Single-visit thermal heat remediation options',
       'Unmarked service vehicles available for total discretion',
@@ -1446,11 +2062,11 @@ const servicesData = [
     number: '05',
     title: 'Rodent & Mosquito Defense',
     description:
-      'Entry-point sealing, humane exclusion, and outdoor compound treatments to reclaim your property.',
+      'Entry-point sealing, tamper-proof bait stations, and outdoor compound fogging to reclaim your property.',
     image: IMAGES.rodentMosquito,
-    imageAlt: 'Manicured backyard patio and garden protected from mosquitoes and rodents at dusk',
+    imageAlt: 'Pest control technician fogging garden hedges with a motorized mist blower at dusk',
     highlights: [
-      'Steel-mesh foundation and roof entry exclusion',
+      'Tamper-resistant bait stations and entry exclusion',
       'Pollinator-conscious compound mosquito misting',
       'Seasonal monitoring for year-round outdoor comfort',
     ],
@@ -1470,15 +2086,15 @@ const projectsData = [
     id: '02',
     title: 'Kampala Food Facility Sanitation',
     description:
-      'Zero-downtime overnight fumigation, deep industrial cleaning, and entry-point sealing across a busy food-grade warehouse, achieving 100% compliance.',
-    images: [IMAGES.commercialFumigation, IMAGES.heroInspection, IMAGES.rodentMosquito],
+      'Zero-downtime overnight fumigation, exterior rodent station setup, and power floor scrubbing across a busy food-grade facility, achieving 100% compliance.',
+    images: [IMAGES.commercialFumigation, IMAGES.rodentStation, IMAGES.terraceScrub],
   },
   {
     id: '03',
     title: 'Ntinda Boutique Hotel Clear',
     description:
       'Rapid thermal bed bug eradication and preventative perimeter barrier completed within 24 hours, restoring rooms to guest-ready condition immediately.',
-    images: [IMAGES.bedbugThermal, IMAGES.residentialControl, IMAGES.termiteElimination],
+    images: [IMAGES.bedbugThermal, IMAGES.rodentMosquito, IMAGES.termiteElimination],
   },
 ];
 
@@ -1518,7 +2134,7 @@ const reviewsData = [
     name: 'Samuel Kiggundu',
     location: 'Bukoto Apartments',
     service: 'Bed Bug Thermal',
-    avatar: IMAGES.reviewerTwo,
+    avatar: IMAGES.reviewerFour,
     quote:
       'Fast, discreet, and upfront pricing. One afternoon treatment and deep clean restored our guest suite with verified clearance.',
     date: '1 month ago',
@@ -1549,11 +2165,13 @@ const reviewsData = [
 
 export default function App() {
   const [isBookingOpen, setIsBookingOpen] = useState(false);
+  const [isEstimatorOpen, setIsEstimatorOpen] = useState(false);
   const [isRateModalOpen, setIsRateModalOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [gmpQuotaExceeded, setGmpQuotaExceeded] = useState(false);
   const [reviews, setReviews] = useState(reviewsData);
   const [selectedServiceForBooking, setSelectedServiceForBooking] = useState('Residential Pest Control');
+  const [selectedSizeForBooking, setSelectedSizeForBooking] = useState('');
   const [activeProject, setActiveProject] = useState<{
     title: string;
     description: string;
@@ -1564,6 +2182,27 @@ export default function App() {
     const handleQuotaExceeded = () => setGmpQuotaExceeded(true);
     window.addEventListener('gmp-quota-exceeded', handleQuotaExceeded);
     return () => window.removeEventListener('gmp-quota-exceeded', handleQuotaExceeded);
+  }, []);
+
+  // Dynamic canonical & og:url tags for SEO across deployed domains
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const url = window.location.origin + window.location.pathname;
+    let canonical = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.rel = 'canonical';
+      document.head.appendChild(canonical);
+    }
+    canonical.href = url;
+
+    let ogUrl = document.querySelector('meta[property="og:url"]') as HTMLMetaElement | null;
+    if (!ogUrl) {
+      ogUrl = document.createElement('meta');
+      ogUrl.setAttribute('property', 'og:url');
+      document.head.appendChild(ogUrl);
+    }
+    ogUrl.content = url;
   }, []);
 
   const handleAddReview = (newReview: {
@@ -1587,9 +2226,10 @@ export default function App() {
     ]);
   };
 
-  const openBookingWithService = (serviceName = 'Residential Pest Control') => {
+  const openBookingWithService = (serviceName = 'Residential Pest Control', size = '') => {
     setMobileMenuOpen(false);
     setSelectedServiceForBooking(serviceName);
+    setSelectedSizeForBooking(size);
     setIsBookingOpen(true);
   };
 
@@ -1602,7 +2242,7 @@ export default function App() {
   };
 
   return (
-    <div className="w-full min-h-screen bg-[#141619] text-gray-100 font-['Kanit',sans-serif] selection:bg-[#F59E0B] selection:text-[#141619] overflow-x-clip relative">
+    <div className="w-full min-h-screen bg-[#FCFBF9] text-[#1C1917] font-['Kanit',sans-serif] selection:bg-[#F59E0B] selection:text-[#1C1917] overflow-x-clip relative">
       {/* Tier 1/2 Google Maps Demo Key Quota Banner */}
       {gmpQuotaExceeded && (
         <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
@@ -1625,7 +2265,16 @@ export default function App() {
       <BookingModal
         isOpen={isBookingOpen}
         initialPest={selectedServiceForBooking}
+        initialSize={selectedSizeForBooking}
         onClose={() => setIsBookingOpen(false)}
+      />
+      <EstimatorModal
+        isOpen={isEstimatorOpen}
+        onClose={() => setIsEstimatorOpen(false)}
+        onBookEstimate={(serviceKey, sizeLabel) => {
+          setIsEstimatorOpen(false);
+          openBookingWithService(serviceKey, sizeLabel);
+        }}
       />
       <ProjectModal
         project={activeProject}
@@ -1645,7 +2294,7 @@ export default function App() {
         rel="noopener noreferrer"
         aria-label="WhatsApp Us"
         title="WhatsApp Us"
-        className="fixed bottom-4 left-4 sm:bottom-5 sm:left-5 z-40 w-11 h-11 rounded-full bg-[#25D366] hover:bg-[#22c35e] text-white shadow-lg shadow-black/30 flex items-center justify-center transition-transform duration-200 hover:scale-110 active:scale-95"
+        className="fixed bottom-4 left-4 sm:bottom-5 sm:left-5 z-40 w-11 h-11 rounded-full bg-[#25D366] hover:bg-[#22c35e] text-white shadow-lg shadow-emerald-900/20 flex items-center justify-center transition-transform duration-200 hover:scale-110 active:scale-95"
       >
         <svg viewBox="0 0 32 32" className="w-5 h-5 fill-current" aria-hidden="true">
           <path d="M16.004 2.667C8.64 2.667 2.667 8.64 2.667 16.004c0 2.352.616 4.647 1.787 6.667L2.56 29.333l6.827-1.787a13.28 13.28 0 0 0 6.617 1.76c7.363 0 13.333-5.97 13.333-13.302 0-7.364-5.97-13.337-13.333-13.337zm7.768 18.856c-.325.915-1.91 1.755-2.64 1.861-.674.098-1.525.14-2.461-.157-.568-.18-1.298-.42-2.235-.825-3.93-1.698-6.497-5.654-6.693-5.914-.195-.26-1.595-2.121-1.595-4.047 0-1.926 1.009-2.874 1.367-3.266.358-.391.78-.489 1.04-.489.26 0 .52.002.748.014.24.012.562-.091.879.671.325.783 1.107 2.707 1.205 2.903.098.195.163.423.033.683-.13.26-.195.423-.39.651-.195.228-.411.51-.586.684-.195.195-.398.407-.171.798.228.391 1.012 1.67 2.172 2.704 1.491 1.33 2.748 1.742 3.139 1.937.39.195.618.163.846-.098.228-.26.976-1.14 1.236-1.531.26-.391.52-.326.878-.195.358.13 2.279 1.075 2.669 1.27.391.195.651.293.749.456.097.163.097.945-.228 1.86z" />
@@ -1656,7 +2305,7 @@ export default function App() {
         type="button"
         onClick={() => setIsRateModalOpen(true)}
         aria-label="Rate Us on Google"
-        className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-40 inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-white hover:bg-gray-50 text-[#141619] border border-gray-200 shadow-lg shadow-black/25 transition-all duration-200 hover:scale-105 active:scale-95 text-[11px] font-semibold tracking-wide whitespace-nowrap shrink-0 cursor-pointer"
+        className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-40 inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-white hover:bg-stone-50 text-[#1C1917] border border-stone-200/90 shadow-lg shadow-stone-900/10 transition-all duration-200 hover:scale-105 active:scale-95 text-[11px] font-semibold tracking-wide whitespace-nowrap shrink-0 cursor-pointer"
       >
         <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 shrink-0" aria-hidden="true">
           <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z" />
@@ -1669,8 +2318,8 @@ export default function App() {
       </button>
 
       {/* Sticky Top Emergency Dispatch Banner */}
-      <div className="sticky top-0 z-40 w-full bg-[#1D2025]/95 backdrop-blur-md border-b border-white/10 px-4 sm:px-8 py-2 flex items-center justify-between sm:justify-center gap-3 sm:gap-6 text-xs">
-        <div className="flex items-center gap-2 text-white font-medium tracking-wide whitespace-nowrap">
+      <div className="sticky top-0 z-40 w-full bg-[#FCFBF9]/95 backdrop-blur-md border-b border-stone-200/80 px-4 sm:px-8 py-2 flex items-center justify-between sm:justify-center gap-3 sm:gap-6 text-xs">
+        <div className="flex items-center gap-2 text-stone-800 font-medium tracking-wide whitespace-nowrap">
           <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden="true">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75" />
             <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500" />
@@ -1681,7 +2330,7 @@ export default function App() {
 
         <a
           href={BUSINESS_INFO.phoneHref}
-          className="inline-flex items-center gap-1.5 font-semibold text-[#F59E0B] hover:text-[#FBBF24] transition-colors whitespace-nowrap shrink-0 tabular-nums"
+          className="inline-flex items-center gap-1.5 font-semibold text-[#B45309] hover:text-[#92400E] transition-colors whitespace-nowrap shrink-0 tabular-nums"
         >
           <Phone size={13} className="shrink-0" />
           <span>{BUSINESS_INFO.phoneDisplay}</span>
@@ -1689,25 +2338,23 @@ export default function App() {
       </div>
 
       {/* 1. HERO SECTION */}
-      <section id="hero" className="min-h-[600px] h-[calc(100vh-37px)] w-full flex flex-col justify-between overflow-hidden relative">
-        {/* Background Image + Video Loop */}
+      <section
+        id="hero"
+        className="min-h-[560px] min-h-[calc(100svh-37px)] h-auto sm:h-[calc(100vh-37px)] w-full flex flex-col justify-between overflow-hidden relative rounded-b-[28px] sm:rounded-b-[44px] shadow-[0_18px_48px_-24px_rgba(28,25,23,0.3)]"
+      >
+        {/* Background Image + Trimmed Hero Video Loop */}
         <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
           <img
             src={IMAGES.heroInspection}
             alt="Mwesige Fumigation technician conducting residential perimeter inspection in Kampala"
-            className="w-full h-full object-cover opacity-35"
+            className="w-full h-full object-cover object-[center_20%] opacity-35"
           />
-          <video
-            autoPlay
-            loop
-            muted
-            playsInline
+          <AutoPlayVideo
+            src={VIDEOS.heroLoop}
             poster={IMAGES.heroInspection}
-            className="absolute inset-0 w-full h-full object-cover opacity-30"
-          >
-            <source src="https://videos.pexels.com/video-files/4098319/4098319-uhd_2560_1440_25fps.mp4" type="video/mp4" />
-          </video>
-          <div className="absolute inset-0 bg-gradient-to-b from-[#141619]/90 via-[#141619]/50 to-[#141619]" />
+            className="absolute inset-0 w-full h-full object-cover object-[center_22%] opacity-75 sm:opacity-70"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-stone-950/75 via-stone-950/40 to-stone-950/80" />
         </div>
 
         {/* Clean Responsive Header (Desktop 3-zone + Mobile Drawer Trigger) */}
@@ -1815,30 +2462,16 @@ export default function App() {
           )}
         </AnimatePresence>
 
-        {/* Hero Headline with Word-by-Word Fade Animation */}
-        <div className="w-full px-5 sm:px-8 text-center z-10 my-auto">
-          <div className="max-w-4xl mx-auto">
-            <ScrollWordFade
-              as="h1"
-              text="Pest-Free Homes, Guaranteed Today"
-              className="text-white font-extrabold uppercase tracking-tight leading-[0.98] select-none text-balance"
-              style={{ fontSize: 'clamp(2.25rem, 5.4vw, 4.9rem)' }}
-            />
+        {/* Hero Rotating Rhyming Headline */}
+        <div className="w-full px-4 sm:px-8 text-center z-10 my-auto py-8 sm:py-0">
+          <div className="max-w-5xl mx-auto">
+            <HeroRhymingHeadline />
           </div>
         </div>
 
         {/* Bottom Bar — extra bottom spacing so floating corner buttons never overlap Book a Visit */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-end px-5 sm:px-8 md:px-10 pb-20 sm:pb-22 md:pb-24 z-20 w-full gap-5 pointer-events-auto">
-          <div className="max-w-[360px]">
-            <ScrollWordFade
-              as="p"
-              delayOffset={0.18}
-              text="Targeted, family-safe fumigation, pest control, and deep cleaning across Kawaala & Kampala."
-              className="text-gray-200 font-light tracking-wide leading-relaxed text-sm sm:text-base"
-            />
-          </div>
-
-          <FadeIn delay={0.35} y={18} className="flex items-center gap-3 sm:gap-4 w-full sm:w-auto">
+        <div className="flex flex-col sm:flex-row justify-end items-center sm:items-end px-4 sm:px-8 md:px-10 pb-24 sm:pb-22 md:pb-24 z-20 w-full gap-3 sm:gap-4 pointer-events-auto">
+          <FadeIn delay={0} className="flex items-center gap-3 sm:gap-4 w-full sm:w-auto">
             <a
               href={BUSINESS_INFO.phoneHref}
               className="hidden lg:flex items-center gap-2.5 px-6 py-3.5 rounded-full border border-white/25 hover:border-[#F59E0B] text-white font-medium uppercase tracking-wider text-xs transition-colors whitespace-nowrap shrink-0 min-h-[44px]"
@@ -1857,31 +2490,34 @@ export default function App() {
       {/* 3. SAFE BY DESIGN SECTION */}
       <SafetySection onBookClick={() => openBookingWithService()} />
 
-      {/* 4. SERVICES SECTION (White Canvas + Hover Preview / Tap Toggle Only) */}
+      {/* 4. SERVICES SECTION */}
       <ServicesSection onBookService={(serviceKey) => openBookingWithService(serviceKey)} />
 
-      {/* 5. TREATMENTS SECTION (Sticky Stacking Cards on Charcoal) */}
+      {/* 4.5. SCROLL-LOCKED BEFORE & AFTER PEST REVEAL + ESTIMATOR POP-UP TRIGGER */}
+      <BeforeAfterSection onOpenEstimator={() => setIsEstimatorOpen(true)} />
+
+      {/* 5. TREATMENTS SECTION */}
       <TreatmentsSection onOpenProject={(proj) => setActiveProject(proj)} />
 
-      {/* 6. COMPACT MULTI-CARD REVIEWS SLIDER (White Canvas) */}
+      {/* 6. COMPACT MULTI-CARD REVIEWS SLIDER */}
       <ReviewsSection reviews={reviews} onBookClick={() => openBookingWithService()} />
 
       {/* 7. LIVE GOOGLE MAPS LOCATION & DISPATCH SECTION */}
       <LocationSection onBookClick={() => openBookingWithService()} />
 
       {/* COMPACT FOOTER */}
-      <footer className="bg-[#141619] border-t border-white/10 px-5 sm:px-8 md:px-10 pt-10 pb-24 text-gray-400 text-xs sm:text-sm">
+      <footer className="bg-[#F5F2EC] border-t border-stone-200/80 px-5 sm:px-8 md:px-10 pt-10 pb-24 text-stone-600 text-xs sm:text-sm">
         <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5 text-white font-semibold uppercase tracking-wider text-center sm:text-left">
+          <div className="flex items-center gap-2.5 text-[#1C1917] font-semibold uppercase tracking-wider text-center sm:text-left">
             <MwesigeLogo className="w-7 h-7" />
             <span>{BUSINESS_INFO.name}</span>
           </div>
-          <p className="text-center">
+          <p className="text-center text-stone-600">
             {BUSINESS_INFO.address} ({BUSINESS_INFO.plusCode}) · {BUSINESS_INFO.phoneDisplay}
           </p>
           <button
             onClick={() => openBookingWithService()}
-            className="text-[#F59E0B] hover:text-[#FBBF24] uppercase tracking-wider font-medium cursor-pointer"
+            className="text-[#B45309] hover:text-[#92400E] uppercase tracking-wider font-semibold cursor-pointer"
           >
             Schedule Inspection →
           </button>
@@ -1895,72 +2531,79 @@ export default function App() {
 
 function MarqueeSection() {
   const sectionRef = useRef<HTMLDivElement>(null);
-  const [scrollProgress, setScrollProgress] = useState(0);
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start end', 'end start'],
+  });
+  const row1X = useTransform(scrollYProgress, [0, 1], [-420, -140]);
+  const row2X = useTransform(scrollYProgress, [0, 1], [-120, -400]);
 
-  useEffect(() => {
-    const handleScroll = () => {
-      if (!sectionRef.current) return;
-      const rect = sectionRef.current.getBoundingClientRect();
-      const sectionTop = window.scrollY + rect.top;
-      const progress = (window.scrollY - sectionTop + window.innerHeight) * 0.25;
-      setScrollProgress(progress);
-    };
-
-    handleScroll();
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
-  const row1 = [...marqueeRow1, ...marqueeRow1, ...marqueeRow1];
-  const row2 = [...marqueeRow2, ...marqueeRow2, ...marqueeRow2];
+  const row1 = [...marqueeRow1, ...marqueeRow1];
+  const row2 = [...marqueeRow2, ...marqueeRow2];
 
   return (
-    <section ref={sectionRef} className="bg-[#141619] pt-16 sm:pt-24 pb-10 overflow-hidden relative">
+    <section ref={sectionRef} className="bg-[#FCFBF9] pt-10 sm:pt-16 pb-10 sm:pb-14 overflow-hidden relative">
       {/* Row 1: moves RIGHT */}
-      <div
-        className="flex gap-3 mb-3 w-max will-change-transform"
-        style={{ transform: `translateX(${scrollProgress - 240}px)` }}
+      <motion.div
+        style={{ x: row1X }}
+        className="flex gap-2.5 sm:gap-3.5 mb-2.5 sm:mb-3.5 w-max will-change-transform"
       >
         {row1.map((item, index) => (
           <div
             key={`r1-${index}`}
-            className="w-[260px] sm:w-[380px] h-[175px] sm:h-[240px] rounded-2xl overflow-hidden shrink-0 bg-[#1D2025] relative group"
+            className="w-[225px] sm:w-[340px] md:w-[380px] h-[165px] sm:h-[220px] md:h-[240px] rounded-2xl overflow-hidden shrink-0 bg-[#EAE5DC] border border-stone-200/80 shadow-sm relative group"
           >
-            <ResilientImage
-              src={item.src}
-              alt={item.label}
-              className={`w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 ${item.imgClassName || ''}`}
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
-            <span className="absolute bottom-3 left-4 text-[11px] sm:text-xs uppercase tracking-widest text-white/95 font-medium">
+            {item.videoSrc ? (
+              <AutoPlayVideo
+                src={item.videoSrc}
+                poster={item.src}
+                className={`w-full h-full object-cover group-hover:scale-105 transition-transform duration-200 ${item.imgClassName || ''}`}
+              />
+            ) : (
+              <ResilientImage
+                src={item.src}
+                alt={item.label}
+                className={`w-full h-full object-cover group-hover:scale-105 transition-transform duration-200 ${item.imgClassName || ''}`}
+              />
+            )}
+            <div className="absolute inset-0 bg-gradient-to-t from-stone-950/70 via-stone-950/10 to-transparent pointer-events-none" />
+            <span className="absolute bottom-2.5 sm:bottom-3 left-3.5 sm:left-4 text-[10px] sm:text-xs uppercase tracking-widest text-white/95 font-medium pointer-events-none">
               {item.label}
             </span>
           </div>
         ))}
-      </div>
+      </motion.div>
 
       {/* Row 2: moves LEFT */}
-      <div
-        className="flex gap-3 w-max will-change-transform"
-        style={{ transform: `translateX(${-(scrollProgress - 240)}px)` }}
+      <motion.div
+        style={{ x: row2X }}
+        className="flex gap-2.5 sm:gap-3.5 w-max will-change-transform"
       >
         {row2.map((item, index) => (
           <div
             key={`r2-${index}`}
-            className="w-[260px] sm:w-[380px] h-[175px] sm:h-[240px] rounded-2xl overflow-hidden shrink-0 bg-[#1D2025] relative group"
+            className="w-[225px] sm:w-[340px] md:w-[380px] h-[165px] sm:h-[220px] md:h-[240px] rounded-2xl overflow-hidden shrink-0 bg-[#EAE5DC] border border-stone-200/80 shadow-sm relative group"
           >
-            <ResilientImage
-              src={item.src}
-              alt={item.label}
-              className={`w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 ${item.imgClassName || ''}`}
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent" />
-            <span className="absolute bottom-3 left-4 text-[11px] sm:text-xs uppercase tracking-widest text-white/95 font-medium">
+            {item.videoSrc ? (
+              <AutoPlayVideo
+                src={item.videoSrc}
+                poster={item.src}
+                className={`w-full h-full object-cover group-hover:scale-105 transition-transform duration-200 ${item.imgClassName || ''}`}
+              />
+            ) : (
+              <ResilientImage
+                src={item.src}
+                alt={item.label}
+                className={`w-full h-full object-cover group-hover:scale-105 transition-transform duration-200 ${item.imgClassName || ''}`}
+              />
+            )}
+            <div className="absolute inset-0 bg-gradient-to-t from-stone-950/70 via-stone-950/10 to-transparent pointer-events-none" />
+            <span className="absolute bottom-2.5 sm:bottom-3 left-3.5 sm:left-4 text-[10px] sm:text-xs uppercase tracking-widest text-white/95 font-medium pointer-events-none">
               {item.label}
             </span>
           </div>
         ))}
-      </div>
+      </motion.div>
     </section>
   );
 }
@@ -1968,153 +2611,77 @@ function MarqueeSection() {
 // --- Safe By Design Section ---
 
 function SafetySection({ onBookClick }: { onBookClick: () => void }) {
-  const safetyText =
-    'Every treatment uses targeted, low-impact formulations engineered to eliminate pests completely while remaining safe for children, pets, and food preparation areas once dry.';
-
   return (
     <section
       id="safety"
-      className="min-h-[85vh] relative flex flex-col items-center justify-center px-5 sm:px-8 xl:px-60 py-24 sm:py-32 overflow-hidden bg-[#141619]"
+      className="min-h-[52vh] sm:min-h-[60vh] relative flex flex-col items-center justify-center px-4 sm:px-8 py-16 sm:py-22 overflow-hidden bg-[#F5F2EC] rounded-[28px] sm:rounded-[48px] mx-2 sm:mx-4 border border-stone-200/70"
     >
-      {/* Decorative 3D Corner Models — strictly in outer xl margins with zero overlap */}
-      <motion.div
-        initial={{ opacity: 0, x: -70 }}
-        whileInView={{ opacity: 0.9, x: 0 }}
-        viewport={{ once: true, amount: 0.2 }}
-        transition={{ duration: 0.9, delay: 0.1 }}
-        className="hidden xl:block absolute top-14 left-10 w-32 2xl:w-40 pointer-events-none select-none z-0"
-      >
-        <img
-          src="https://shrug-person-78902957.figma.site/_components/v2/ebb2b8f25d8e24d5f0a5ca8af4c950de81aa2fd7/moon_icon.11395d36.png"
-          alt=""
-          referrerPolicy="no-referrer"
-          className="w-full h-auto object-contain"
-        />
-      </motion.div>
-
-      <motion.div
-        initial={{ opacity: 0, x: -70 }}
-        whileInView={{ opacity: 0.9, x: 0 }}
-        viewport={{ once: true, amount: 0.2 }}
-        transition={{ duration: 0.9, delay: 0.25 }}
-        className="hidden xl:block absolute bottom-14 left-12 w-28 2xl:w-36 pointer-events-none select-none z-0"
-      >
-        <img
-          src="https://shrug-person-78902957.figma.site/_components/v2/ebb2b8f25d8e24d5f0a5ca8af4c950de81aa2fd7/p59_1.4659672e.png"
-          alt=""
-          referrerPolicy="no-referrer"
-          className="w-full h-auto object-contain"
-        />
-      </motion.div>
-
-      <motion.div
-        initial={{ opacity: 0, x: 70 }}
-        whileInView={{ opacity: 0.9, x: 0 }}
-        viewport={{ once: true, amount: 0.2 }}
-        transition={{ duration: 0.9, delay: 0.15 }}
-        className="hidden xl:block absolute top-14 right-10 w-32 2xl:w-40 pointer-events-none select-none z-0"
-      >
-        <img
-          src="https://shrug-person-78902957.figma.site/_components/v2/ebb2b8f25d8e24d5f0a5ca8af4c950de81aa2fd7/lego_icon-1.703bb594.png"
-          alt=""
-          referrerPolicy="no-referrer"
-          className="w-full h-auto object-contain"
-        />
-      </motion.div>
-
-      <motion.div
-        initial={{ opacity: 0, x: 70 }}
-        whileInView={{ opacity: 0.9, x: 0 }}
-        viewport={{ once: true, amount: 0.2 }}
-        transition={{ duration: 0.9, delay: 0.3 }}
-        className="hidden xl:block absolute bottom-14 right-12 w-32 2xl:w-40 pointer-events-none select-none z-0"
-      >
-        <img
-          src="https://shrug-person-78902957.figma.site/_components/v2/ebb2b8f25d8e24d5f0a5ca8af4c950de81aa2fd7/Group_134-1.2e04f3ce.png"
-          alt=""
-          referrerPolicy="no-referrer"
-          className="w-full h-auto object-contain"
-        />
-      </motion.div>
-
-      {/* Safe Centered Content Corridor */}
-      <div className="relative z-10 flex flex-col items-center text-center max-w-3xl mx-auto w-full">
+      <div className="relative z-10 flex flex-col items-center text-center max-w-4xl mx-auto w-full">
         <ScrollWordFade
           as="h2"
           text="Safe By Design"
-          className="text-white font-black uppercase leading-none tracking-tight select-none mb-7 text-balance"
-          style={{ fontSize: 'clamp(2.25rem, 5vw, 4.75rem)' }}
+          className="text-[#1C1917] font-black uppercase leading-none tracking-tight select-none mb-10 sm:mb-12 text-balance"
+          style={{ fontSize: 'clamp(2.25rem, 5vw, 4.5rem)' }}
         />
-
-        <div className="max-w-xl mb-12">
-          <ScrollWordFade
-            as="p"
-            text={safetyText}
-            delayOffset={0.08}
-            stagger={0.04}
-            className="text-gray-200 font-normal leading-relaxed justify-center"
-            style={{ fontSize: 'clamp(1rem, 1.8vw, 1.25rem)' }}
-          />
-        </div>
 
         {/* Clean 3-Step Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 w-full mb-12">
-          <FadeIn delay={0.1} y={22}>
-            <div className="p-6 bg-[#1D2025] border border-white/10 rounded-2xl text-left h-full">
-              <span className="text-[#F59E0B] font-bold text-sm tabular-nums block mb-2.5">01.</span>
+          <FadeIn delay={0} y={14}>
+            <div className="p-6 sm:p-7 bg-white border border-stone-200/80 rounded-2xl text-left h-full shadow-[0_8px_28px_-18px_rgba(28,25,23,0.14)]">
+              <span className="text-[#D97706] font-bold text-sm tabular-nums block mb-2.5">01.</span>
               <ScrollWordFade
                 as="h3"
                 text="Inspect"
-                className="text-white font-semibold uppercase tracking-wide text-lg mb-2"
+                className="text-[#1C1917] font-semibold uppercase tracking-wide text-lg mb-2"
               />
               <ScrollWordFade
                 as="p"
                 text="Locate active nesting sites, structural moisture, and hidden entry points."
-                delayOffset={0.08}
-                stagger={0.04}
-                className="text-sm text-gray-300 font-light leading-relaxed"
+                delayOffset={0.03}
+                stagger={0.018}
+                className="text-sm text-stone-600 font-normal leading-relaxed"
               />
             </div>
           </FadeIn>
 
-          <FadeIn delay={0.2} y={22}>
-            <div className="p-6 bg-[#1D2025] border border-white/10 rounded-2xl text-left h-full">
-              <span className="text-[#F59E0B] font-bold text-sm tabular-nums block mb-2.5">02.</span>
+          <FadeIn delay={0.05} y={14}>
+            <div className="p-6 sm:p-7 bg-white border border-stone-200/80 rounded-2xl text-left h-full shadow-[0_8px_28px_-18px_rgba(28,25,23,0.14)]">
+              <span className="text-[#D97706] font-bold text-sm tabular-nums block mb-2.5">02.</span>
               <ScrollWordFade
                 as="h3"
                 text="Treat"
-                className="text-white font-semibold uppercase tracking-wide text-lg mb-2"
+                className="text-[#1C1917] font-semibold uppercase tracking-wide text-lg mb-2"
               />
               <ScrollWordFade
                 as="p"
                 text="Apply targeted, odor-free formulations safe around family and pets."
-                delayOffset={0.08}
-                stagger={0.04}
-                className="text-sm text-gray-300 font-light leading-relaxed"
+                delayOffset={0.03}
+                stagger={0.018}
+                className="text-sm text-stone-600 font-normal leading-relaxed"
               />
             </div>
           </FadeIn>
 
-          <FadeIn delay={0.3} y={22}>
-            <div className="p-6 bg-[#1D2025] border border-white/10 rounded-2xl text-left h-full">
-              <span className="text-[#F59E0B] font-bold text-sm tabular-nums block mb-2.5">03.</span>
+          <FadeIn delay={0.1} y={14}>
+            <div className="p-6 sm:p-7 bg-white border border-stone-200/80 rounded-2xl text-left h-full shadow-[0_8px_28px_-18px_rgba(28,25,23,0.14)]">
+              <span className="text-[#D97706] font-bold text-sm tabular-nums block mb-2.5">03.</span>
               <ScrollWordFade
                 as="h3"
                 text="Protect"
-                className="text-white font-semibold uppercase tracking-wide text-lg mb-2"
+                className="text-[#1C1917] font-semibold uppercase tracking-wide text-lg mb-2"
               />
               <ScrollWordFade
                 as="p"
                 text="Seal perimeter access and build a lasting barrier against re-entry."
-                delayOffset={0.08}
-                stagger={0.04}
-                className="text-sm text-gray-300 font-light leading-relaxed"
+                delayOffset={0.03}
+                stagger={0.018}
+                className="text-sm text-stone-600 font-normal leading-relaxed"
               />
             </div>
           </FadeIn>
         </div>
 
-        <FadeIn delay={0.35} y={18}>
+        <FadeIn delay={0.1} y={12}>
           <BookVisitButton onClick={onBookClick} />
         </FadeIn>
       </div>
@@ -2123,6 +2690,223 @@ function SafetySection({ onBookClick }: { onBookClick: () => void }) {
 }
 
 // --- Services Section Component (Hidden Until Hover on Desktop or Tap on Mobile) ---
+
+interface ServiceItem {
+  number: string;
+  title: string;
+  description: string;
+  image: string;
+  imageAlt: string;
+  highlights: string[];
+  bookingKey: string;
+}
+
+interface ServiceDrawerRowProps {
+  service: ServiceItem;
+  index: number;
+  isOpen: boolean;
+  supportsHover: boolean;
+  onMouseEnter: () => void;
+  onClick: () => void;
+  onBookService: (serviceKey: string) => void;
+}
+
+function ServiceDrawerRow({
+  service,
+  index,
+  isOpen,
+  supportsHover,
+  onMouseEnter,
+  onClick,
+  onBookService,
+}: ServiceDrawerRowProps) {
+  const rowRef = useRef<HTMLDivElement>(null);
+  const prefersReducedMotion = useReducedMotion();
+
+  const mouseX = useMotionValue(0);
+  const mouseY = useMotionValue(0);
+  const spotX = useMotionValue(50);
+  const spotY = useMotionValue(50);
+
+  const rotateX = useSpring(useTransform(mouseY, [-0.5, 0.5], [2, -2]), {
+    stiffness: 420,
+    damping: 32,
+    mass: 0.4,
+  });
+  const rotateY = useSpring(useTransform(mouseX, [-0.5, 0.5], [-2.2, 2.2]), {
+    stiffness: 420,
+    damping: 32,
+    mass: 0.4,
+  });
+  const liftY = useSpring(0, { stiffness: 420, damping: 32 });
+  const sheenOpacity = useSpring(0, { stiffness: 380, damping: 34 });
+
+  const sheenBackground = useTransform(
+    [spotX, spotY],
+    ([x, y]) =>
+      `radial-gradient(520px circle at ${x}% ${y}%, rgba(245, 158, 11, 0.12), transparent 68%)`
+  );
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!supportsHover || prefersReducedMotion || !rowRef.current) return;
+    const rect = rowRef.current.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width - 0.5;
+    const ny = (e.clientY - rect.top) / rect.height - 0.5;
+    mouseX.set(nx);
+    mouseY.set(ny);
+    spotX.set(((e.clientX - rect.left) / rect.width) * 100);
+    spotY.set(((e.clientY - rect.top) / rect.height) * 100);
+    liftY.set(-2);
+    sheenOpacity.set(1);
+  };
+
+  const handlePointerLeave = () => {
+    mouseX.set(0);
+    mouseY.set(0);
+    liftY.set(0);
+    sheenOpacity.set(0);
+  };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 14 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 'some' }}
+      transition={{
+        duration: 0.26,
+        delay: Math.min(index * 0.035, 0.12),
+        ease: [0.22, 1, 0.36, 1],
+      }}
+      style={{ perspective: 1100 }}
+      className="py-1"
+    >
+      <motion.div
+        ref={rowRef}
+        onMouseEnter={onMouseEnter}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={handlePointerLeave}
+        style={
+          supportsHover && !prefersReducedMotion
+            ? {
+                rotateX,
+                rotateY,
+                y: liftY,
+                transformStyle: 'preserve-3d',
+              }
+            : undefined
+        }
+        className={`relative rounded-2xl transition-colors duration-150 will-change-transform ${
+          isOpen
+            ? 'bg-amber-50/55 shadow-[0_14px_38px_-18px_rgba(28,25,23,0.16)] ring-1 ring-amber-200/80'
+            : 'hover:bg-[#F5F2EC]/80 hover:shadow-[0_12px_30px_-18px_rgba(28,25,23,0.12)]'
+        }`}
+      >
+        {/* Subtle pointer-tracking amber sheen */}
+        {supportsHover && !prefersReducedMotion && (
+          <motion.div
+            aria-hidden="true"
+            style={{ background: sheenBackground, opacity: sheenOpacity }}
+            className="pointer-events-none absolute inset-0 rounded-2xl z-0"
+          />
+        )}
+
+        <button
+          type="button"
+          onClick={onClick}
+          aria-expanded={isOpen}
+          className="relative z-10 w-full py-6 sm:py-8 px-3 sm:px-5 flex flex-col md:flex-row md:items-center justify-between gap-4 md:gap-8 text-left group cursor-pointer"
+        >
+          <div className="flex items-start sm:items-center gap-4 sm:gap-8 flex-1">
+            <span
+              className={`font-black select-none shrink-0 tabular-nums transition-colors duration-150 ${
+                isOpen ? 'text-[#D97706]' : 'text-[#141619] group-hover:text-[#D97706]'
+              }`}
+              style={{ fontSize: 'clamp(2rem, 5vw, 4.25rem)', lineHeight: 0.9 }}
+            >
+              {service.number}
+            </span>
+
+            <div className="flex-1 transition-transform duration-200 group-hover:translate-x-1">
+              <ScrollWordFade
+                as="h3"
+                text={service.title}
+                className="font-semibold uppercase tracking-tight text-[#1C1917]"
+                style={{ fontSize: 'clamp(1.1rem, 2.2vw, 1.8rem)' }}
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3 self-end md:self-center shrink-0">
+            <span className="text-xs font-semibold uppercase tracking-widest text-gray-500 group-hover:text-[#141619] transition-colors">
+              {isOpen ? 'Open' : supportsHover ? 'Hover or Click' : 'Tap to View'}
+            </span>
+            <span
+              className={`w-11 h-11 rounded-full border flex items-center justify-center transition-all duration-200 ${
+                isOpen
+                  ? 'bg-[#141619] text-[#F59E0B] border-[#141619] rotate-180'
+                  : 'border-gray-300 text-[#141619] group-hover:border-[#141619] group-hover:bg-[#141619] group-hover:text-white'
+              }`}
+            >
+              <ChevronDown size={18} />
+            </span>
+          </div>
+        </button>
+
+        {/* Downward Expandable Drawer — Subtle Fast Fade Only */}
+        <AnimatePresence initial={false}>
+          {isOpen && (
+            <motion.div
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              className="relative z-10 overflow-hidden"
+            >
+              <div className="px-3 sm:px-5 pb-7 pt-2 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+                <div className="lg:col-span-7 rounded-2xl overflow-hidden bg-stone-100 border border-stone-200/80 aspect-[16/9]">
+                  <ResilientImage
+                    src={service.image}
+                    alt={service.imageAlt}
+                    loading="eager"
+                    className="w-full h-full object-cover transition-transform duration-200 hover:scale-105"
+                  />
+                </div>
+
+                <div className="lg:col-span-5 flex flex-col justify-between bg-[#F5F2EC] rounded-2xl p-5 sm:p-6 border border-stone-200/80">
+                  <div>
+                    <h4 className="text-xs font-bold uppercase tracking-widest text-[#D97706] mb-3.5">
+                      Included In Treatment
+                    </h4>
+                    <ul className="space-y-3 mb-6">
+                      {service.highlights.map((point, idx) => (
+                        <li
+                          key={idx}
+                          className="flex items-start gap-2.5 text-sm text-gray-700 leading-snug"
+                        >
+                          <Check size={16} className="text-[#D97706] shrink-0 mt-0.5" />
+                          <span>{point}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => onBookService(service.bookingKey)}
+                    className="inline-flex items-center justify-center gap-2 w-full py-3.5 px-6 rounded-full bg-[#141619] hover:bg-[#F59E0B] text-white hover:text-[#141619] text-xs font-semibold uppercase tracking-widest transition-colors duration-150 cursor-pointer min-h-[44px]"
+                  >
+                    <span>Book {service.title}</span>
+                    <ArrowUpRight size={16} />
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </motion.div>
+    </motion.div>
+  );
+}
 
 function ServicesSection({ onBookService }: { onBookService: (serviceKey: string) => void }) {
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
@@ -2161,132 +2945,324 @@ function ServicesSection({ onBookService }: { onBookService: (serviceKey: string
   return (
     <section
       id="services"
-      className="bg-[#FFFFFF] text-[#141619] rounded-t-[36px] sm:rounded-t-[48px] md:rounded-t-[60px] px-5 sm:px-8 md:px-10 py-20 sm:py-28 relative z-10"
+      className="bg-[#FCFBF9] text-[#1C1917] px-4 sm:px-8 md:px-10 py-14 sm:py-24 relative z-10"
     >
       <div className="max-w-5xl mx-auto">
         <ScrollWordFade
           as="h2"
           text="Services"
-          className="font-black uppercase text-center mb-12 sm:mb-16 select-none text-[#141619]"
+          className="font-black uppercase text-center mb-12 sm:mb-16 select-none text-[#1C1917]"
           style={{ fontSize: 'clamp(2.4rem, 6vw, 5.25rem)', lineHeight: 1 }}
         />
 
         <div
           onMouseLeave={handleListMouseLeave}
-          className="divide-y divide-gray-200 border-t border-b border-gray-200"
+          className="divide-y divide-stone-200/80 border-t border-b border-stone-200/80"
         >
-          {servicesData.map((service, index) => {
-            const isOpen = activeIndex === index;
+          {servicesData.map((service, index) => (
+            <ServiceDrawerRow
+              key={service.number}
+              service={service}
+              index={index}
+              isOpen={activeIndex === index}
+              supportsHover={supportsHover}
+              onMouseEnter={() => handleRowMouseEnter(index)}
+              onClick={() => handleRowClick(index)}
+              onBookService={onBookService}
+            />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
 
-            return (
-              <FadeIn key={service.number} delay={index * 0.07} y={22}>
-                <div
-                  onMouseEnter={() => handleRowMouseEnter(index)}
-                  className={`transition-colors duration-200 ${
-                    isOpen ? 'bg-amber-50/40' : 'hover:bg-gray-50'
+// --- Scroll-Locked Before & After Pest Reveal + Estimator Modal ---
+
+const ESTIMATOR_SIZE_OPTIONS = [
+  { label: '1–2 Bedrooms', value: '1-2 bedrooms' },
+  { label: '3–4 Bedrooms', value: '3-4 bedrooms' },
+  { label: '5+ Beds / Villa', value: '5+ bedrooms villa' },
+  { label: 'Office / Shop', value: 'Commercial floor' },
+];
+
+function EstimatorModal({
+  isOpen,
+  onClose,
+  onBookEstimate,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  onBookEstimate: (serviceKey: string, sizeLabel: string) => void;
+}) {
+  const [estService, setEstService] = useState('Fumigation & Pest Control');
+  const [estSize, setEstSize] = useState('3-4 bedrooms');
+  const [estCadence, setEstCadence] = useState('Quarterly');
+
+  if (!isOpen) return null;
+
+  const quickEstimate = estimateInspectionUGX({
+    serviceIds: [estService],
+    propertyCategory: estSize === 'Commercial floor' ? 'Commercial / Warehouse' : 'Residential Home',
+    cadence: estCadence,
+    propertySize: estSize,
+  });
+
+  return (
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950/50 backdrop-blur-md"
+    >
+      <motion.div
+        initial={{ opacity: 0, scale: 0.96, y: 14 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.96, y: 14 }}
+        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+        onClick={(e) => e.stopPropagation()}
+        className="relative w-full max-w-md bg-[#FCFBF9] text-[#1C1917] rounded-[28px] border border-stone-200/90 shadow-[0_24px_70px_-15px_rgba(28,25,23,0.25)] p-6 sm:p-7 space-y-5"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="w-9 h-9 rounded-xl bg-amber-50 border border-amber-200/80 flex items-center justify-center text-[#D97706] shrink-0">
+              <Calculator size={18} />
+            </span>
+            <h3 className="text-xl font-bold text-[#1C1917] leading-tight">Price Estimator</h3>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close price estimator"
+            className="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200/80 flex items-center justify-center text-stone-600 hover:text-stone-900 transition-colors cursor-pointer"
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        <div className="space-y-4">
+          <div>
+            <label className="block text-xs font-semibold text-stone-700 mb-1.5">
+              Service Needed
+            </label>
+            <select
+              value={estService}
+              onChange={(e) => setEstService(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 bg-white text-sm font-medium text-[#1C1917] focus:outline-none focus:border-amber-500 focus:ring-3 focus:ring-amber-500/10"
+            >
+              {BOOKING_SERVICES.map((svc) => (
+                <option key={svc.id} value={svc.id}>
+                  {svc.title}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-stone-700 mb-1.5">
+              Property Size
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              {ESTIMATOR_SIZE_OPTIONS.map((opt) => {
+                const active = estSize === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setEstSize(opt.value)}
+                    className={`px-3 py-2.5 rounded-xl text-xs font-medium border transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-[#1C1917] text-white border-[#1C1917]'
+                        : 'bg-white text-stone-700 border-stone-200 hover:border-amber-300'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {[
+              { id: 'One-Time', label: 'One-Time' },
+              { id: 'Quarterly', label: 'Quarterly (-10%)' },
+            ].map((plan) => {
+              const active = estCadence === plan.id;
+              return (
+                <button
+                  key={plan.id}
+                  type="button"
+                  onClick={() => setEstCadence(plan.id)}
+                  className={`flex-1 py-2.5 px-3 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-amber-50 text-amber-800 border-amber-300'
+                      : 'bg-white text-stone-600 border-stone-200 hover:bg-stone-50'
                   }`}
                 >
-                  <button
-                    type="button"
-                    onClick={() => handleRowClick(index)}
-                    aria-expanded={isOpen}
-                    className="w-full py-6 sm:py-8 px-2 sm:px-4 flex flex-col md:flex-row md:items-center justify-between gap-4 md:gap-8 text-left group cursor-pointer"
-                  >
-                    <div className="flex items-start sm:items-center gap-4 sm:gap-8 flex-1">
-                      <span
-                        className={`font-black select-none shrink-0 tabular-nums transition-colors duration-300 ${
-                          isOpen ? 'text-[#D97706]' : 'text-[#141619] group-hover:text-[#D97706]'
-                        }`}
-                        style={{ fontSize: 'clamp(2rem, 5vw, 4.25rem)', lineHeight: 0.9 }}
-                      >
-                        {service.number}
-                      </span>
+                  {plan.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
-                      <div className="flex-1 transition-transform duration-300 group-hover:translate-x-1.5">
-                        <ScrollWordFade
-                          as="h3"
-                          text={service.title}
-                          className="font-semibold uppercase tracking-tight text-[#141619] mb-1"
-                          style={{ fontSize: 'clamp(1.05rem, 2vw, 1.65rem)' }}
-                        />
-                        <ScrollWordFade
-                          as="p"
-                          text={service.description}
-                          delayOffset={0.05}
-                          stagger={0.035}
-                          className="font-normal leading-relaxed max-w-2xl text-gray-600 text-sm sm:text-base"
-                        />
-                      </div>
-                    </div>
+        <div className="pt-4 border-t border-stone-200/80 space-y-4">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-xs font-medium text-stone-500">Estimated Range</span>
+            <span className="text-xl sm:text-2xl font-black text-[#1C1917] tabular-nums">
+              {quickEstimate.formatted}
+            </span>
+          </div>
 
-                    <div className="flex items-center gap-3 self-end md:self-center shrink-0">
-                      <span className="text-xs font-semibold uppercase tracking-widest text-gray-500 group-hover:text-[#141619] transition-colors">
-                        {isOpen ? 'Open' : supportsHover ? 'Hover or Click' : 'Tap to View'}
-                      </span>
-                      <span
-                        className={`w-11 h-11 rounded-full border flex items-center justify-center transition-all duration-300 ${
-                          isOpen
-                            ? 'bg-[#141619] text-[#F59E0B] border-[#141619] rotate-180'
-                            : 'border-gray-300 text-[#141619] group-hover:border-[#141619] group-hover:bg-[#141619] group-hover:text-white'
-                        }`}
-                      >
-                        <ChevronDown size={18} />
-                      </span>
-                    </div>
-                  </button>
+          <button
+            type="button"
+            onClick={() => onBookEstimate(estService, estSize)}
+            className="w-full py-3.5 px-5 rounded-full bg-[#1C1917] hover:bg-[#F59E0B] text-white hover:text-[#1C1917] font-semibold text-xs uppercase tracking-widest inline-flex items-center justify-center gap-2 transition-colors cursor-pointer min-h-[46px]"
+          >
+            <span>Book This Estimate</span>
+            <ArrowRight size={15} />
+          </button>
+        </div>
+      </motion.div>
+    </div>
+  );
+}
 
-                  {/* Downward Expandable Drawer — Hidden Until Hover or Tap */}
-                  <AnimatePresence initial={false}>
-                    {isOpen && (
-                      <motion.div
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: 'auto', opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                        className="overflow-hidden"
-                      >
-                        <div className="px-2 sm:px-4 pb-7 pt-2 grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-                          <div className="lg:col-span-7 rounded-2xl overflow-hidden bg-gray-100 border border-gray-200 aspect-[16/9]">
-                            <ResilientImage
-                              src={service.image}
-                              alt={service.imageAlt}
-                              loading="eager"
-                              className="w-full h-full object-cover"
-                            />
-                          </div>
+function BeforeAfterSection({ onOpenEstimator }: { onOpenEstimator: () => void }) {
+  const scrollTrackRef = useRef<HTMLElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
+  const [isDragging, setIsDragging] = useState(false);
 
-                          <div className="lg:col-span-5 flex flex-col justify-between bg-[#F8FAFC] rounded-2xl p-5 sm:p-6 border border-gray-200">
-                            <div>
-                              <h4 className="text-xs font-bold uppercase tracking-widest text-[#D97706] mb-3.5">
-                                Included In Treatment
-                              </h4>
-                              <ul className="space-y-3 mb-6">
-                                {service.highlights.map((point, idx) => (
-                                  <li key={idx} className="flex items-start gap-2.5 text-sm text-gray-700 leading-snug">
-                                    <Check size={16} className="text-[#D97706] shrink-0 mt-0.5" />
-                                    <span>{point}</span>
-                                  </li>
-                                ))}
-                              </ul>
-                            </div>
+  const { scrollYProgress } = useScroll({
+    target: scrollTrackRef,
+    offset: ['start start', 'end end'],
+  });
 
-                            <button
-                              type="button"
-                              onClick={() => onBookService(service.bookingKey)}
-                              className="inline-flex items-center justify-center gap-2 w-full py-3.5 px-6 rounded-full bg-[#141619] hover:bg-[#F59E0B] text-white hover:text-[#141619] text-xs font-semibold uppercase tracking-widest transition-colors cursor-pointer min-h-[44px]"
-                            >
-                              <span>Book {service.title}</span>
-                              <ArrowUpRight size={16} />
-                            </button>
-                          </div>
-                        </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-              </FadeIn>
-            );
-          })}
+  // Smoothly map vertical scroll while pinned to horizontal Before→After wipe (0% → 100%)
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 420,
+    damping: 38,
+    mass: 0.35,
+  });
+
+  const revealPct = useTransform(smoothProgress, [0.06, 0.92], [0, 100]);
+  const beforeClip = useTransform(revealPct, (p) => `inset(0 0 0 ${p}%)`);
+  const dividerLeft = useTransform(revealPct, (p) => `${p}%`);
+  const beforeLabelOpacity = useTransform(revealPct, [0, 82, 96], [1, 1, 0]);
+  const afterLabelOpacity = useTransform(revealPct, [4, 18, 100], [0, 1, 1]);
+
+  // Keep manual drag/scrub synced with the pinned scroll range
+  const scrubToClientX = (clientX: number) => {
+    const frame = frameRef.current;
+    const track = scrollTrackRef.current;
+    if (!frame || !track) return;
+    const frameRect = frame.getBoundingClientRect();
+    const frac = Math.max(0, Math.min(1, (clientX - frameRect.left) / frameRect.width));
+    const trackTop = track.offsetTop;
+    const scrollableDist = track.offsetHeight - window.innerHeight;
+    if (scrollableDist <= 0) return;
+    const mappedProgress = 0.06 + frac * (0.92 - 0.06);
+    window.scrollTo({
+      top: trackTop + mappedProgress * scrollableDist,
+      behavior: 'auto',
+    });
+  };
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    setIsDragging(true);
+    e.currentTarget.setPointerCapture(e.pointerId);
+    scrubToClientX(e.clientX);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!isDragging) return;
+    scrubToClientX(e.clientX);
+  };
+
+  const handlePointerUp = () => {
+    setIsDragging(false);
+  };
+
+  return (
+    <section
+      id="results"
+      ref={scrollTrackRef}
+      className="relative h-[220vh] sm:h-[250vh] bg-[#F5F2EC] rounded-[28px] sm:rounded-[48px] mx-2 sm:mx-4 border border-stone-200/75"
+    >
+      <div className="sticky top-0 h-[100svh] w-full flex flex-col items-center justify-center px-4 sm:px-8 md:px-10 py-6 sm:py-10">
+        <div className="w-full max-w-5xl flex flex-col items-center gap-5 sm:gap-7">
+          {/* Header Row — Title + Estimate Pop-up Trigger Button (no subtitle) */}
+          <div className="w-full flex flex-col sm:flex-row items-center justify-between gap-4">
+            <h2
+              className="font-black uppercase tracking-tight text-[#1C1917] leading-none text-center sm:text-left"
+              style={{ fontSize: 'clamp(1.85rem, 4.4vw, 3.4rem)' }}
+            >
+              See The Difference
+            </h2>
+
+            <button
+              type="button"
+              onClick={onOpenEstimator}
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-white hover:bg-[#1C1917] text-[#1C1917] hover:text-white border border-stone-300 shadow-xs text-xs font-semibold uppercase tracking-widest transition-colors cursor-pointer whitespace-nowrap shrink-0 min-h-[44px]"
+            >
+              <Calculator size={15} className="text-[#D97706]" />
+              <span>Estimate Price</span>
+            </button>
+          </div>
+
+          {/* Full-Width Scroll-Locked Pest-Control Before → After Frame */}
+          <div
+            ref={frameRef}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerUp}
+            className="relative w-full aspect-[4/3] sm:aspect-[16/9] max-h-[68svh] rounded-[22px] sm:rounded-[30px] overflow-hidden border border-stone-200/90 bg-stone-200 shadow-[0_22px_55px_-24px_rgba(28,25,23,0.24)] select-none touch-none cursor-ew-resize"
+          >
+            {/* After Image — Exact Same Kitchen, Completely Pest-Free */}
+            <ResilientImage
+              src={IMAGES.pestKitchenAfter}
+              alt="Exact same kitchen after pest control treatment, completely pest-free"
+              loading="eager"
+              className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+            />
+
+            {/* Before Image — Exact Same Kitchen, Infested With Pests (peels left→right as you scroll) */}
+            <motion.div
+              className="absolute inset-0 overflow-hidden pointer-events-none will-change-[clip-path]"
+              style={{ clipPath: beforeClip }}
+            >
+              <ResilientImage
+                src={IMAGES.pestKitchenBefore}
+                alt="Exact same kitchen before pest control treatment with cockroaches and ants"
+                loading="eager"
+                className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+              />
+            </motion.div>
+
+            {/* Minimal Corner Labels */}
+            <motion.span
+              style={{ opacity: beforeLabelOpacity }}
+              className="absolute top-3.5 right-3.5 px-3 py-1 rounded-full bg-stone-950/75 backdrop-blur-sm text-white text-[11px] font-semibold uppercase tracking-wider pointer-events-none"
+            >
+              Before
+            </motion.span>
+            <motion.span
+              style={{ opacity: afterLabelOpacity }}
+              className="absolute top-3.5 left-3.5 px-3 py-1 rounded-full bg-white/90 backdrop-blur-sm text-[#1C1917] text-[11px] font-semibold uppercase tracking-wider shadow-xs pointer-events-none"
+            >
+              After
+            </motion.span>
+
+            {/* Vertical Divider & Tactile Handle */}
+            <motion.div
+              className="absolute top-0 bottom-0 w-0.5 bg-white/95 shadow-[0_0_14px_rgba(0,0,0,0.4)] pointer-events-none will-change-transform"
+              style={{ left: dividerLeft }}
+            >
+              <div className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-11 h-11 rounded-full bg-white text-[#1C1917] border border-stone-200 shadow-lg flex items-center justify-center">
+                <SlidersHorizontal size={17} />
+              </div>
+            </motion.div>
+          </div>
         </div>
       </div>
     </section>
@@ -2303,13 +3279,13 @@ function TreatmentsSection({ onOpenProject }: TreatmentsSectionProps) {
   return (
     <section
       id="treatments"
-      className="bg-[#141619] text-gray-100 rounded-t-[36px] sm:rounded-t-[48px] md:rounded-t-[60px] -mt-10 sm:-mt-12 px-5 sm:px-8 md:px-10 py-20 sm:py-28 relative z-20"
+      className="bg-[#FCFBF9] text-[#1C1917] px-4 sm:px-8 md:px-10 py-16 sm:py-24 relative z-20"
     >
       <div className="max-w-6xl mx-auto mb-12 sm:mb-16 text-center">
         <ScrollWordFade
           as="h2"
           text="Treatments"
-          className="text-white font-black uppercase leading-none tracking-tight select-none"
+          className="text-[#1C1917] font-black uppercase leading-none tracking-tight select-none"
           style={{ fontSize: 'clamp(2.4rem, 6vw, 5.25rem)' }}
         />
       </div>
@@ -2358,21 +3334,21 @@ function ProjectCard({ project, index, totalCards, onOpenProject }: ProjectCardP
         scale,
         top: `${76 + index * 20}px`,
       }}
-      className="sticky z-10 rounded-[28px] sm:rounded-[40px] border border-white/15 bg-[#1D2025] p-4 sm:p-7 md:p-8 shadow-2xl overflow-hidden"
+      className="md:sticky z-10 rounded-[24px] sm:rounded-[40px] border border-stone-200/85 bg-white p-4 sm:p-7 md:p-8 shadow-[0_20px_50px_-24px_rgba(28,25,23,0.16)] overflow-hidden"
     >
       {/* Top row */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 mb-4 sm:mb-6">
         <div className="flex items-baseline gap-3 sm:gap-5">
           <span
-            className="text-[#F59E0B] font-black select-none tabular-nums"
-            style={{ fontSize: 'clamp(2rem, 5vw, 3.75rem)', lineHeight: 1 }}
+            className="text-[#D97706] font-black select-none tabular-nums"
+            style={{ fontSize: 'clamp(1.75rem, 5vw, 3.75rem)', lineHeight: 1 }}
           >
             {project.id}
           </span>
           <ScrollWordFade
             as="h3"
             text={project.title}
-            className="text-lg sm:text-2xl md:text-3xl font-bold uppercase tracking-tight text-white"
+            className="text-base sm:text-2xl md:text-3xl font-bold uppercase tracking-tight text-[#1C1917]"
           />
         </div>
 
@@ -2384,43 +3360,35 @@ function ProjectCard({ project, index, totalCards, onOpenProject }: ProjectCardP
               images: project.images,
             })
           }
+          className="self-start sm:self-auto"
         />
       </div>
 
-      {/* Two-column image grid */}
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-4">
-        <div className="md:col-span-5 flex flex-col gap-3 sm:gap-4">
-          <div
-            className="rounded-[20px] sm:rounded-[28px] overflow-hidden bg-[#141619] border border-white/10 w-full"
-            style={{ height: 'clamp(140px, 16vw, 220px)' }}
-          >
+      {/* Responsive image grid */}
+      <div className="grid grid-cols-2 md:grid-cols-12 gap-2.5 sm:gap-4">
+        <div className="col-span-2 md:col-span-5 grid grid-cols-2 md:flex md:flex-col gap-2.5 sm:gap-4">
+          <div className="rounded-[16px] sm:rounded-[28px] overflow-hidden bg-[#F5F2EC] border border-stone-200/70 w-full h-[120px] sm:h-[180px] md:h-[220px]">
             <ResilientImage
               src={project.images[0]}
               alt={`${project.title} inspection`}
-              className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
+              className="w-full h-full object-cover hover:scale-105 transition-transform duration-200"
             />
           </div>
-          <div
-            className="rounded-[20px] sm:rounded-[28px] overflow-hidden bg-[#141619] border border-white/10 w-full"
-            style={{ height: 'clamp(150px, 19vw, 270px)' }}
-          >
+          <div className="rounded-[16px] sm:rounded-[28px] overflow-hidden bg-[#F5F2EC] border border-stone-200/70 w-full h-[120px] sm:h-[210px] md:h-[270px]">
             <ResilientImage
               src={project.images[1]}
               alt={`${project.title} treatment`}
-              className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
+              className="w-full h-full object-cover hover:scale-105 transition-transform duration-200"
             />
           </div>
         </div>
 
-        <div className="md:col-span-7 flex flex-col">
-          <div
-            className="rounded-[20px] sm:rounded-[28px] overflow-hidden bg-[#141619] border border-white/10 w-full h-full"
-            style={{ minHeight: 'clamp(240px, 34vw, 506px)' }}
-          >
+        <div className="col-span-2 md:col-span-7 flex flex-col">
+          <div className="rounded-[16px] sm:rounded-[28px] overflow-hidden bg-[#F5F2EC] border border-stone-200/70 w-full h-[190px] sm:h-[320px] md:h-full md:min-h-[506px]">
             <ResilientImage
               src={project.images[2]}
               alt={`${project.title} result`}
-              className="w-full h-full object-cover hover:scale-105 transition-transform duration-500"
+              className="w-full h-full object-cover hover:scale-105 transition-transform duration-200"
             />
           </div>
         </div>
@@ -2496,24 +3464,24 @@ function ReviewsSection({
   return (
     <section
       id="reviews"
-      className="bg-[#FFFFFF] text-[#141619] rounded-t-[36px] sm:rounded-t-[48px] md:rounded-t-[60px] px-5 sm:px-8 md:px-10 py-16 sm:py-24 relative z-30"
+      className="bg-[#F5F2EC] text-[#1C1917] rounded-[28px] sm:rounded-[48px] mx-2 sm:mx-4 border border-stone-200/75 px-4 sm:px-8 md:px-10 py-14 sm:py-24 relative z-30"
     >
       <div className="max-w-6xl mx-auto">
         <FadeIn delay={0} y={24}>
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5 mb-10">
             <div>
-              <div className="flex items-center gap-2 text-xs sm:text-sm font-medium text-gray-600 mb-2.5">
+              <div className="flex items-center gap-2 text-xs sm:text-sm font-medium text-stone-600 mb-2.5">
                 <div className="flex items-center gap-0.5 text-[#F59E0B]">
                   {[...Array(5)].map((_, i) => (
                     <Star key={i} size={15} fill="currentColor" />
                   ))}
                 </div>
-                <span>5.0 Google Reviews · Verified Local Homes</span>
+                <span>5.0 Google Reviews</span>
               </div>
               <ScrollWordFade
                 as="h2"
                 text="Homeowner Relief"
-                className="font-black uppercase tracking-tight text-[#141619] leading-none"
+                className="font-black uppercase tracking-tight text-[#1C1917] leading-none"
                 style={{ fontSize: 'clamp(2rem, 4.5vw, 3.75rem)' }}
               />
             </div>
@@ -2523,7 +3491,7 @@ function ReviewsSection({
                 type="button"
                 onClick={handlePrev}
                 aria-label="Previous reviews"
-                className="w-11 h-11 rounded-full border border-gray-300 flex items-center justify-center text-[#141619] hover:bg-[#141619] hover:text-white hover:border-[#141619] transition-colors cursor-pointer"
+                className="w-11 h-11 rounded-full border border-stone-300 bg-white flex items-center justify-center text-[#1C1917] hover:bg-[#1C1917] hover:text-white hover:border-[#1C1917] transition-colors cursor-pointer"
               >
                 <ChevronLeft size={18} />
               </button>
@@ -2531,7 +3499,7 @@ function ReviewsSection({
                 type="button"
                 onClick={handleNext}
                 aria-label="Next reviews"
-                className="w-11 h-11 rounded-full border border-gray-300 flex items-center justify-center text-[#141619] hover:bg-[#141619] hover:text-white hover:border-[#141619] transition-colors cursor-pointer"
+                className="w-11 h-11 rounded-full border border-stone-300 bg-white flex items-center justify-center text-[#1C1917] hover:bg-[#1C1917] hover:text-white hover:border-[#1C1917] transition-colors cursor-pointer"
               >
                 <ChevronRight size={18} />
               </button>
@@ -2549,16 +3517,16 @@ function ReviewsSection({
             <motion.div
               key={`${safeStartIndex}-${itemsPerView}`}
               custom={direction}
-              initial={{ opacity: 0, x: direction > 0 ? 32 : -32 }}
+              initial={{ opacity: 0, x: direction > 0 ? 18 : -18 }}
               animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: direction > 0 ? -32 : 32 }}
-              transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+              exit={{ opacity: 0, x: direction > 0 ? -18 : 18 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
               className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5"
             >
               {visibleReviews.map((review) => (
                 <article
                   key={review.id}
-                  className="bg-[#F8FAFC] border border-gray-200 rounded-2xl p-5 flex flex-col justify-between gap-4"
+                  className="bg-white border border-stone-200/80 rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-[0_10px_28px_-20px_rgba(28,25,23,0.16)]"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-2 mb-3">
@@ -2567,18 +3535,18 @@ function ReviewsSection({
                           <Star key={i} size={14} fill="currentColor" />
                         ))}
                       </div>
-                      <span className="text-[11px] font-medium text-gray-500">
+                      <span className="text-[11px] font-medium text-stone-500">
                         Google · {review.date}
                       </span>
                     </div>
 
-                    <p className="text-sm sm:text-[15px] text-[#141619] leading-relaxed font-normal">
+                    <p className="text-sm sm:text-[15px] text-[#1C1917] leading-relaxed font-normal">
                       &ldquo;{review.quote}&rdquo;
                     </p>
                   </div>
 
-                  <div className="pt-3 border-t border-gray-200 flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full overflow-hidden border border-amber-500/40 shrink-0 bg-gray-200">
+                  <div className="pt-3 border-t border-stone-200/70 flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-full overflow-hidden border border-amber-500/40 shrink-0 bg-stone-200">
                       <ResilientImage
                         src={review.avatar}
                         alt={review.name}
@@ -2586,8 +3554,8 @@ function ReviewsSection({
                       />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-sm font-bold text-[#141619] truncate">{review.name}</div>
-                      <div className="text-xs text-gray-500 truncate">
+                      <div className="text-sm font-bold text-[#1C1917] truncate">{review.name}</div>
+                      <div className="text-xs text-stone-500 truncate">
                         {review.location} · {review.service}
                       </div>
                     </div>
@@ -2599,7 +3567,7 @@ function ReviewsSection({
         </div>
 
         {/* Pagination Dots & Compact Bottom CTA */}
-        <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-6 pt-4 border-t border-gray-100">
+        <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-6 pt-4 border-t border-stone-200/70">
           <div className="flex items-center gap-2">
             {reviews.map((rev, idx) => (
               <button
@@ -2610,8 +3578,8 @@ function ReviewsSection({
                   setStartIndex(idx);
                 }}
                 aria-label={`Show review starting at ${rev.name}`}
-                className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
-                  idx === safeStartIndex ? 'w-7 bg-[#141619]' : 'w-2 bg-gray-300 hover:bg-gray-400'
+                className={`h-2 rounded-full transition-all duration-200 cursor-pointer ${
+                  idx === safeStartIndex ? 'w-7 bg-[#1C1917]' : 'w-2 bg-stone-300 hover:bg-stone-400'
                 }`}
               />
             ))}
@@ -2722,32 +3690,22 @@ function KampalasBusinessMapContent() {
 
   if (hasApiError) {
     return (
-      <div className="w-full h-[360px] sm:h-[420px] flex flex-col items-center justify-center p-6 text-center bg-[#1D2025]">
-        <MapPin className="w-10 h-10 text-[#F59E0B] mb-3" />
-        <h3 className="text-lg font-bold text-white uppercase tracking-wide mb-1">
-          {BUSINESS_INFO.name}
-        </h3>
-        <p className="text-sm text-gray-300 mb-5">
-          {BUSINESS_INFO.address} · {BUSINESS_INFO.plusCode}
-        </p>
-        <a
-          href={BUSINESS_INFO.googleMapsUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#F59E0B] hover:bg-[#FBBF24] text-[#141619] text-xs font-semibold uppercase tracking-widest transition-colors"
-        >
-          <span>Open in Google Maps</span>
-          <ArrowUpRight size={15} />
-        </a>
-      </div>
+      <iframe
+        title={`${BUSINESS_INFO.name} Live Location Map`}
+        src="https://maps.google.com/maps?q=Mwesige+Fumigation+And+Cleaning+Services,+8HW3%2B68+Kampala,+Uganda&t=&z=16&ie=UTF8&iwloc=&output=embed"
+        className="w-full h-[320px] sm:h-[440px] border-0 block"
+        loading="lazy"
+        referrerPolicy="no-referrer-when-downgrade"
+        allowFullScreen
+      />
     );
   }
 
   if (isLoading || !placeLocation) {
     return (
-      <div className="w-full h-[360px] sm:h-[420px] flex flex-col items-center justify-center p-6 text-center bg-[#1D2025]">
-        <div className="w-9 h-9 rounded-full border-2 border-[#F59E0B] border-t-transparent animate-spin mb-3" />
-        <span className="text-xs uppercase tracking-widest text-gray-300">
+      <div className="w-full h-[300px] sm:h-[420px] flex flex-col items-center justify-center p-6 text-center bg-[#F5F2EC]">
+        <div className="w-9 h-9 rounded-full border-2 border-[#D97706] border-t-transparent animate-spin mb-3" />
+        <span className="text-xs uppercase tracking-widest text-stone-600">
           Locating {BUSINESS_INFO.plusCode}…
         </span>
       </div>
@@ -2755,7 +3713,7 @@ function KampalasBusinessMapContent() {
   }
 
   return (
-    <div className="w-full h-[360px] sm:h-[420px] relative">
+    <div className="w-full h-[300px] sm:h-[420px] relative">
       <GoogleMap
         defaultCenter={placeLocation}
         defaultZoom={16}
@@ -2781,7 +3739,7 @@ function KampalasBusinessMapContent() {
         {infoWindowOpen && marker && (
           <InfoWindow
             anchor={marker}
-            maxWidth={260}
+            maxWidth={240}
             onCloseClick={() => setInfoWindowOpen(false)}
           >
             <div className="text-[#141619] p-1 space-y-1.5 font-sans">
@@ -2811,59 +3769,52 @@ function LocationSection({ onBookClick }: { onBookClick: () => void }) {
   return (
     <section
       id="location"
-      className="bg-[#141619] text-gray-100 rounded-t-[36px] sm:rounded-t-[48px] md:rounded-t-[60px] -mt-8 sm:-mt-10 px-5 sm:px-8 md:px-10 py-16 sm:py-24 relative z-40"
+      className="bg-[#FCFBF9] text-[#1C1917] px-4 sm:px-8 md:px-10 py-14 sm:py-24 relative z-40"
     >
       <div className="max-w-6xl mx-auto">
         <FadeIn delay={0} y={24}>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
             {/* Business Dispatch Info */}
-            <div className="lg:col-span-5 bg-[#1D2025] border border-white/15 rounded-[28px] p-6 sm:p-8 flex flex-col justify-between gap-6">
+            <div className="lg:col-span-5 bg-white border border-stone-200/85 rounded-[28px] p-6 sm:p-8 flex flex-col justify-between gap-6 shadow-[0_18px_45px_-22px_rgba(28,25,23,0.14)]">
               <div>
-                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-[#F59E0B] mb-3">
+                <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-widest text-[#B45309] mb-3">
                   <MapPin size={15} />
                   <span>{BUSINESS_INFO.address}</span>
                 </div>
                 <ScrollWordFade
                   as="h2"
                   text={BUSINESS_INFO.name}
-                  className="font-black uppercase tracking-tight text-white leading-tight mb-4"
+                  className="font-black uppercase tracking-tight text-[#1C1917] leading-tight mb-5"
                   style={{ fontSize: 'clamp(1.5rem, 2.8vw, 2.25rem)' }}
                 />
-                <ScrollWordFade
-                  as="p"
-                  text="Licensed residential and commercial fumigation, pest control, and deep cleaning serving Kawaala and Greater Kampala."
-                  delayOffset={0.1}
-                  stagger={0.04}
-                  className="text-sm sm:text-base text-gray-300 font-light leading-relaxed mb-6"
-                />
 
-                <div className="space-y-4 border-t border-white/10 pt-5 text-sm">
+                <div className="space-y-4 border-t border-stone-200/80 pt-5 text-sm">
                   <div className="flex items-start gap-3">
-                    <Phone size={17} className="text-[#F59E0B] shrink-0 mt-0.5" />
+                    <Phone size={17} className="text-[#D97706] shrink-0 mt-0.5" />
                     <div>
-                      <div className="text-xs uppercase tracking-wider text-gray-400">Direct Phone</div>
+                      <div className="text-xs uppercase tracking-wider text-stone-500">Direct Phone</div>
                       <a
                         href={BUSINESS_INFO.phoneHref}
-                        className="text-white font-semibold hover:text-[#F59E0B] transition-colors tabular-nums"
+                        className="text-[#1C1917] font-semibold hover:text-[#B45309] transition-colors tabular-nums"
                       >
                         {BUSINESS_INFO.phoneDisplay}
                       </a>
                     </div>
                   </div>
                   <div className="flex items-start gap-3">
-                    <MapPin size={17} className="text-[#F59E0B] shrink-0 mt-0.5" />
+                    <MapPin size={17} className="text-[#D97706] shrink-0 mt-0.5" />
                     <div>
-                      <div className="text-xs uppercase tracking-wider text-gray-400">Location &amp; Plus Code</div>
-                      <div className="text-white font-medium">
+                      <div className="text-xs uppercase tracking-wider text-stone-500">Location &amp; Plus Code</div>
+                      <div className="text-[#1C1917] font-medium">
                         {BUSINESS_INFO.address} · {BUSINESS_INFO.plusCode}
                       </div>
                     </div>
                   </div>
                   <div className="flex items-start gap-3">
-                    <Clock size={17} className="text-[#F59E0B] shrink-0 mt-0.5" />
+                    <Clock size={17} className="text-[#D97706] shrink-0 mt-0.5" />
                     <div>
-                      <div className="text-xs uppercase tracking-wider text-gray-400">Hours</div>
-                      <div className="text-white font-medium">{BUSINESS_INFO.hours}</div>
+                      <div className="text-xs uppercase tracking-wider text-stone-500">Hours</div>
+                      <div className="text-[#1C1917] font-medium">{BUSINESS_INFO.hours}</div>
                     </div>
                   </div>
                 </div>
@@ -2875,7 +3826,7 @@ function LocationSection({ onBookClick }: { onBookClick: () => void }) {
                   href={BUSINESS_INFO.googleMapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center justify-center gap-2 w-full py-3 px-6 rounded-full border border-white/20 hover:border-[#F59E0B] text-white hover:text-[#F59E0B] text-xs font-semibold uppercase tracking-widest transition-colors min-h-[44px]"
+                  className="inline-flex items-center justify-center gap-2 w-full py-3 px-6 rounded-full border border-stone-300 bg-white hover:border-[#1C1917] text-[#1C1917] hover:bg-[#1C1917] hover:text-white text-xs font-semibold uppercase tracking-widest transition-colors min-h-[44px]"
                 >
                   <Navigation size={14} />
                   <span>Get Directions on Google Maps</span>
@@ -2884,35 +3835,25 @@ function LocationSection({ onBookClick }: { onBookClick: () => void }) {
             </div>
 
             {/* Interactive Google Maps Platform Map Container */}
-            <div className="lg:col-span-7 relative rounded-[28px] overflow-hidden border border-white/15 bg-[#1D2025]">
+            <div className="lg:col-span-7 relative rounded-[28px] overflow-hidden border border-stone-200/85 bg-[#F5F2EC] shadow-[0_18px_45px_-22px_rgba(28,25,23,0.14)]">
               {GOOGLE_MAPS_API_KEY ? (
                 <APIProvider
                   apiKey={GOOGLE_MAPS_API_KEY}
                   language="en"
                   region="UG"
-                  libraries={['places', 'marker']}
+                  libraries={['places', 'marker', 'geocoding']}
                 >
                   <KampalasBusinessMapContent />
                 </APIProvider>
               ) : (
-                <div className="w-full h-[360px] sm:h-[420px] flex flex-col items-center justify-center p-6 text-center bg-[#1D2025]">
-                  <MapPin className="w-10 h-10 text-[#F59E0B] mb-3" />
-                  <h3 className="text-lg font-bold text-white uppercase tracking-wide mb-1">
-                    {BUSINESS_INFO.name}
-                  </h3>
-                  <p className="text-sm text-gray-300 mb-5">
-                    {BUSINESS_INFO.address} · {BUSINESS_INFO.plusCode}
-                  </p>
-                  <a
-                    href={BUSINESS_INFO.googleMapsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#F59E0B] hover:bg-[#FBBF24] text-[#141619] text-xs font-semibold uppercase tracking-widest transition-colors"
-                  >
-                    <span>Open in Google Maps</span>
-                    <ArrowUpRight size={15} />
-                  </a>
-                </div>
+                <iframe
+                  title={`${BUSINESS_INFO.name} Live Location Map`}
+                  src="https://maps.google.com/maps?q=Mwesige+Fumigation+And+Cleaning+Services,+8HW3%2B68+Kampala,+Uganda&t=&z=16&ie=UTF8&iwloc=&output=embed"
+                  className="w-full h-[320px] sm:h-[440px] border-0 block"
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  allowFullScreen
+                />
               )}
             </div>
           </div>
