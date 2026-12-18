@@ -86,21 +86,29 @@ function MwesigeLogo({ className = 'w-7 h-7 sm:w-8 sm:h-8' }: { className?: stri
       aria-hidden="true"
     >
       <defs>
-        <linearGradient id="mwesigeMarkGrad" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#FBBF24" />
-          <stop offset="50%" stopColor="#F59E0B" />
-          <stop offset="100%" stopColor="#D97706" />
+        <linearGradient id="mwesigeBg" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#1F2421" />
+          <stop offset="100%" stopColor="#0F1210" />
+        </linearGradient>
+        <linearGradient id="mwesigeAmberM" x1="16" y1="16" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#FCD34D" />
+          <stop offset="100%" stopColor="#F59E0B" />
         </linearGradient>
       </defs>
-      <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#mwesigeMarkGrad)" />
-      <rect x="6.5" y="6.5" width="51" height="51" rx="13.5" stroke="#FFFFFF" strokeOpacity="0.38" strokeWidth="1.5" />
-      <path
-        d="M15 18H23L32 32.5L41 18H49V46H41.5V29.5L32 43.5L22.5 29.5V46H15V18Z"
-        fill="#141619"
+      <rect
+        x="4"
+        y="4"
+        width="56"
+        height="56"
+        rx="14"
+        fill="url(#mwesigeBg)"
+        stroke="#F59E0B"
+        strokeOpacity="0.65"
+        strokeWidth="2"
       />
       <path
-        d="M32 12.5L33.4 15.8L36.7 17.2L33.4 18.6L32 21.9L30.6 18.6L27.3 17.2L30.6 15.8L32 12.5Z"
-        fill="#FFFFFF"
+        d="M15.5 47V17H23.2L32 31.8L40.8 17H48.5V47H41.4V29.3L32 44.2L22.6 29.3V47H15.5Z"
+        fill="url(#mwesigeAmberM)"
       />
     </svg>
   );
@@ -2229,7 +2237,7 @@ export default function App() {
         // Ignore storage access restrictions
       }
       setIsRateModalOpen(true);
-    }, 12000);
+    }, 50000);
 
     return () => window.clearTimeout(timer);
   }, []);

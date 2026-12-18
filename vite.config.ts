@@ -9,6 +9,19 @@ export default defineConfig(() => {
     plugins: [
       react(),
       tailwindcss(),
+      {
+        name: 'inject-social-site-url',
+        transformIndexHtml(html: string): string {
+          const rawUrl =
+            process.env.SITE_URL ||
+            process.env.URL ||
+            process.env.DEPLOY_PRIME_URL ||
+            process.env.APP_URL ||
+            '';
+          const normalized = rawUrl.replace(/\/+$/, '');
+          return html.replace(/__SITE_URL__/g, normalized);
+        },
+      },
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.
