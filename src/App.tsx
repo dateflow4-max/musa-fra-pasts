@@ -994,7 +994,8 @@ function BookingModal({
     customerName.trim() ? `• Name: ${customerName.trim()}` : null,
   ].filter((line) => line !== null);
 
-  const whatsappOrderUrl = `https://wa.me/256750908312?text=${encodeURIComponent(
+  const whatsappDigits = BUSINESS_INFO.phoneHref.replace(/\D/g, '');
+  const whatsappOrderUrl = `https://wa.me/${whatsappDigits}?text=${encodeURIComponent(
     whatsappMessageLines.join('\n')
   )}`;
 
@@ -2205,6 +2206,34 @@ export default function App() {
     ogUrl.content = url;
   }, []);
 
+  // Automatically ask visitors to rate the site after 12 seconds (once per session, without interrupting open modals)
+  const hasAnyModalOpen = isBookingOpen || isEstimatorOpen || isRateModalOpen || Boolean(activeProject);
+  const modalOpenRef = useRef(hasAnyModalOpen);
+  useEffect(() => {
+    modalOpenRef.current = hasAnyModalOpen;
+  }, [hasAnyModalOpen]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      if (window.sessionStorage.getItem('mwesige_rate_prompt_seen') === '1') return;
+    } catch {
+      // Ignore storage access restrictions
+    }
+
+    const timer = window.setTimeout(() => {
+      if (modalOpenRef.current) return;
+      try {
+        window.sessionStorage.setItem('mwesige_rate_prompt_seen', '1');
+      } catch {
+        // Ignore storage access restrictions
+      }
+      setIsRateModalOpen(true);
+    }, 12000);
+
+    return () => window.clearTimeout(timer);
+  }, []);
+
   const handleAddReview = (newReview: {
     name: string;
     location: string;
@@ -2283,7 +2312,14 @@ export default function App() {
       />
       <RateUsModal
         isOpen={isRateModalOpen}
-        onClose={() => setIsRateModalOpen(false)}
+        onClose={() => {
+          try {
+            window.sessionStorage.setItem('mwesige_rate_prompt_seen', '1');
+          } catch {
+            // Ignore storage access restrictions
+          }
+          setIsRateModalOpen(false);
+        }}
         onSubmitReview={handleAddReview}
       />
 
@@ -2303,7 +2339,14 @@ export default function App() {
 
       <button
         type="button"
-        onClick={() => setIsRateModalOpen(true)}
+        onClick={() => {
+          try {
+            window.sessionStorage.setItem('mwesige_rate_prompt_seen', '1');
+          } catch {
+            // Ignore storage access restrictions
+          }
+          setIsRateModalOpen(true);
+        }}
         aria-label="Rate Us on Google"
         className="fixed bottom-4 right-4 sm:bottom-5 sm:right-5 z-40 inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-white hover:bg-stone-50 text-[#1C1917] border border-stone-200/90 shadow-lg shadow-stone-900/10 transition-all duration-200 hover:scale-105 active:scale-95 text-[11px] font-semibold tracking-wide whitespace-nowrap shrink-0 cursor-pointer"
       >
@@ -2469,9 +2512,9 @@ export default function App() {
           </div>
         </div>
 
-        {/* Bottom Bar — extra bottom spacing so floating corner buttons never overlap Book a Visit */}
+        {/* Bottom Bar — extra bottom spacing so floating corner buttons never overlap CTAs */}
         <div className="flex flex-col sm:flex-row justify-end items-center sm:items-end px-4 sm:px-8 md:px-10 pb-24 sm:pb-22 md:pb-24 z-20 w-full gap-3 sm:gap-4 pointer-events-auto">
-          <FadeIn delay={0} className="flex items-center gap-3 sm:gap-4 w-full sm:w-auto">
+          <FadeIn delay={0} className="flex flex-col lg:flex-row items-center lg:items-start gap-3 sm:gap-4 w-full sm:w-auto">
             <a
               href={BUSINESS_INFO.phoneHref}
               className="hidden lg:flex items-center gap-2.5 px-6 py-3.5 rounded-full border border-white/25 hover:border-[#F59E0B] text-white font-medium uppercase tracking-wider text-xs transition-colors whitespace-nowrap shrink-0 min-h-[44px]"
@@ -2479,7 +2522,18 @@ export default function App() {
               <Phone size={15} className="text-[#F59E0B]" />
               <span>{BUSINESS_INFO.phoneDisplay}</span>
             </a>
-            <BookVisitButton onClick={() => openBookingWithService()} className="w-full sm:w-auto text-center" />
+
+            <div className="flex flex-col items-center sm:items-end gap-2.5 w-full sm:w-auto">
+              <BookVisitButton onClick={() => openBookingWithService()} className="w-full sm:w-auto text-center" />
+              <button
+                type="button"
+                onClick={() => setIsEstimatorOpen(true)}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-emerald-500/95 hover:bg-emerald-400 text-stone-950 font-semibold text-xs tracking-wide border border-emerald-300/60 shadow-md shadow-emerald-950/25 transition-all duration-150 hover:scale-[1.03] active:scale-[0.98] cursor-pointer whitespace-nowrap min-h-[38px]"
+              >
+                <Calculator size={14} className="shrink-0" />
+                <span>Estimate Price</span>
+              </button>
+            </div>
           </FadeIn>
         </div>
       </section>
